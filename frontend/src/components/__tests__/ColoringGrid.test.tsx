@@ -108,4 +108,10 @@ describe('ColoringGrid Component', () => {
     const cell = screen.getByTestId('coloring-cell-KK');
     expect(cell.style.background).toBe('rgb(245, 158, 11)');
   });
+
+  it('has no border on painted cells (no colored edge on bicolor cells)', () => {
+    setupGrid({ cells: { AA: ['c1', 'c2'], KK: ['c2'] } });
+    expect(screen.getByTestId('coloring-cell-AA')).toHaveStyle({ border: 'none' });
+    expect(screen.getByTestId('coloring-cell-KK')).toHaveStyle({ border: 'none' });
+  });
 });
