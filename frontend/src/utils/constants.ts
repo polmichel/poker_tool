@@ -84,6 +84,10 @@ export const DEFAULT_COLOR_SLOTS: ColorSlot[] = [
 // Nombre maximum de couleurs actives simultanément (peintes d'un coup).
 export const MAX_ACTIVE_COLOR_SLOTS = 2;
 
+// ID sentinel de la « range vide » du module de coloriage : grille 13x13 sans
+// range enregistrée, persistée sous sa propre clé localStorage.
+export const EMPTY_RANGE_ID = 0;
+
 // Couleurs proposées quand on ajoute une nouvelle slot.
 export const COLOR_SLOT_CYCLE = ['#10b981', '#f43f5e', '#f59e0b', '#22d3ee', '#a78bfa', '#ec4899'];
 

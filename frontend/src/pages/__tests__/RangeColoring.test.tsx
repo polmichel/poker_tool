@@ -108,6 +108,33 @@ describe('RangeColoring page', () => {
     expect(screen.getByTestId('legend-chip-c1').textContent).toContain('0 mains');
   });
 
+  it('allows coloring an empty range via ?range=0 (no saved range)', () => {
+    renderPage('/coloriage?range=0');
+    expect(screen.getByTestId('coloring-cell-AA')).toBeInTheDocument();
+    expect(screen.getByText('Range vide')).toBeInTheDocument();
+  });
+
+  it('selects the empty range from the dropdown', () => {
+    renderPage();
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: /range vide/i }));
+    expect(screen.getByTestId('coloring-cell-AA')).toBeInTheDocument();
+    expect(screen.getByText('Range vide')).toBeInTheDocument();
+  });
+
+  it('paints two colors on one cell of the empty range (two halves) and persists under the empty-range key', () => {
+    renderPage('/coloriage?range=0');
+    fireEvent.click(screen.getByTestId('palette-slot-c1'));
+    fireEvent.click(screen.getByTestId('palette-slot-c2'));
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-KK'), { button: 0 });
+    const raw = localStorage.getItem('poker_tool_coloring_1_0');
+    expect(JSON.parse(raw!).cells['KK']).toEqual(['c1', 'c2']);
+    // Rendu en deux moitiés : dégradé à bandes égales.
+    expect(screen.getByTestId('coloring-cell-KK').style.backgroundImage).toContain(
+      'linear-gradient',
+    );
+  });
+
   it('shows an error state when ranges fail to load', () => {
     mockUseRanges.mockReturnValue({ ranges: [], loading: false, error: 'Erreur réseau' });
     renderPage();
