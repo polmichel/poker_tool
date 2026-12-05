@@ -6,6 +6,7 @@ import {
   ContentCopy as ContentCopyIcon,
   ArrowBack as ArrowBackIcon,
   ImportExport as ImportExportIcon,
+  Palette as PaletteIcon,
 } from '@mui/icons-material';
 import { useParams, useNavigate } from 'react-router';
 import { RangeGrid, RangeStats } from '../components';
@@ -77,6 +78,13 @@ const RangeView: React.FC = () => {
           exportRangeId: range.id,
         },
       });
+    }
+  }, [range, navigate]);
+
+  // Ouvrir l'outil de coloriage avec cette range présélectionnée
+  const handleColor = useCallback(() => {
+    if (range) {
+      navigate(`/coloriage?range=${range.id}`);
     }
   }, [range, navigate]);
 
@@ -171,6 +179,17 @@ const RangeView: React.FC = () => {
               size="small"
             >
               Dupliquer
+            </Button>
+          </Tooltip>
+          <Tooltip title="Colorier cette range (révision)">
+            <Button
+              variant="outlined"
+              startIcon={<PaletteIcon />}
+              onClick={handleColor}
+              color="inherit"
+              size="small"
+            >
+              Colorier
             </Button>
           </Tooltip>
           <Tooltip title="Modifier">

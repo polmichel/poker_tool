@@ -46,6 +46,15 @@ export const APP_ENTRIES: AppEntry[] = [
     icon: 'GridOn',
   },
   {
+    slug: 'coloriste',
+    title: 'Le Coloriste',
+    tagline: 'Colorier vos ranges pour les réviser',
+    description:
+      'Annotez chaque main de vos ranges enregistrées avec une ou plusieurs couleurs (significations personnalisées : à revoir, doute, maîtrisée…) pour réviser facilement votre bibliothèque.',
+    accent: '#ec4899',
+    icon: 'Palette',
+  },
+  {
     slug: 'simulateur',
     title: 'Le Simulateur',
     tagline: "S'entraîner à reconnaître vos ranges",
@@ -103,6 +112,7 @@ export const APP_ENTRIES: AppEntry[] = [
  */
 export const MODULE_ROUTES: Record<string, { title: string; paths: string[] }> = {
   ranger: { title: 'Le Ranger', paths: ['/ranges'] },
+  coloriste: { title: 'Le Coloriste', paths: ['/coloriage'] },
   simulateur: { title: 'Le Simulateur', paths: ['/training'] },
   stats: { title: 'Statistiques', paths: ['/stats'] },
   data: { title: 'Import / Export', paths: ['/import-export'] },
@@ -129,6 +139,8 @@ export function moduleRoute(slug: string): string | null {
   switch (slug) {
     case 'ranger':
       return '/ranges';
+    case 'coloriste':
+      return '/coloriage';
     case 'simulateur':
       return '/training';
     case 'stats':
