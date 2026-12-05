@@ -14,6 +14,7 @@ import {
   Ranges,
   RangeView,
   RangeEditor,
+  RangeColoring,
   Training,
   Stats,
   ImportExport,
@@ -61,6 +62,14 @@ const App: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <RangeEditor />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/coloriage"
+                element={
+                  <ProtectedRoute>
+                    <RangeColoring />
                   </ProtectedRoute>
                 }
               />

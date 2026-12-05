@@ -1,4 +1,4 @@
-import { Rank } from '../types';
+import { ColorSlot, Rank } from '../types';
 
 // Constantes pour l'application
 
@@ -71,6 +71,21 @@ export const EFFECTIVE_STACK_VALUES = [
 
 // Ranks (ordres des cartes)
 export const RANKS: Rank[] = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
+
+// Palette par défaut de l'outil de coloriage : chaque couleur a un libellé
+// (sa signification), éditable par l'utilisateur.
+export const DEFAULT_COLOR_SLOTS: ColorSlot[] = [
+  { id: 'c1', color: '#f43f5e', label: 'À revoir' },
+  { id: 'c2', color: '#f59e0b', label: 'Doute' },
+  { id: 'c3', color: '#22d3ee', label: 'Maîtrisée' },
+  { id: 'c4', color: '#a78bfa', label: 'À creuser' },
+];
+
+// Nombre maximum de couleurs actives simultanément (peintes d'un coup).
+export const MAX_ACTIVE_COLOR_SLOTS = 2;
+
+// Couleurs proposées quand on ajoute une nouvelle slot.
+export const COLOR_SLOT_CYCLE = ['#10b981', '#f43f5e', '#f59e0b', '#22d3ee', '#a78bfa', '#ec4899'];
 
 // Grille 13x13 pour l'affichage des ranges
 export const HAND_GRID = [

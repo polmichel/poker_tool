@@ -16,6 +16,7 @@ export * from './api/errors';
 
 // UI types
 export * from './ui/components';
+export * from './ui/coloring';
 
 // Re-export everything from domain for convenience
 export * from './domain';

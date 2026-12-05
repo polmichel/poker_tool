@@ -10,4 +10,5 @@ export { useAsyncState } from './useAsyncState';
 export { useHistory } from './useHistory';
 export { useRangeFolders } from './useRangeFolders';
 export type { Folder } from './useRangeFolders';
+export { useRangeColoring } from './useRangeColoring';
 export type { Feedback } from './useTrainingQuestions';
