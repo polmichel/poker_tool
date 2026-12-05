@@ -14,13 +14,15 @@ import { DeleteSweep as DeleteSweepIcon, Palette as PaletteIcon } from '@mui/ico
 import { useSearchParams } from 'react-router';
 import { ColoringGrid, ColoringPalette } from '../components';
 import { useRanges, useRangeColoring } from '../hooks';
-import { MAX_ACTIVE_COLOR_SLOTS } from '../utils/constants';
+import { EMPTY_RANGE_ID, MAX_ACTIVE_COLOR_SLOTS } from '../utils/constants';
 
 /**
  * Module « Le Coloriste » : outil de coloriage pour réviser les ranges
- * enregistrées. On choisit une range, on active 1 à 2 couleurs (chacune avec
- * sa signification), puis on peint la grille au clic/glissé. Clic droit sur
- * une case pour l'effacer. Le coloriage est persisté localement par range.
+ * enregistrées, ou travailler sur une range vide. On choisit une range (ou la
+ * « range vide »), on active 1 à 2 couleurs (chacune avec sa signification),
+ * puis on peint la grille au clic/glissé : deux couleurs actives peignent les
+ * deux moitiés de la case. Clic droit sur une case pour l'effacer. Le
+ * coloriage est persisté localement par range.
  */
 const RangeColoring: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -28,7 +30,7 @@ const RangeColoring: React.FC = () => {
 
   const paramRangeId = searchParams.get('range');
   const [selectedRangeId, setSelectedRangeId] = useState<number | null>(
-    paramRangeId ? parseInt(paramRangeId, 10) : null,
+    paramRangeId !== null ? parseInt(paramRangeId, 10) : null,
   );
 
   const { slots, cells, updateSlot, addSlot, removeSlot, paint, clearCell, clearAll } =
@@ -109,9 +111,10 @@ const RangeColoring: React.FC = () => {
         </Typography>
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Choisissez une range enregistrée, activez une ou deux couleurs puis peignez la grille (clic
-        gauche ou glissé). Clic droit sur une case pour l'effacer. Chaque couleur a sa propre
-        signification, modifiable dans la palette.
+        Choisissez une range enregistrée (ou « Range vide » pour partir d'une grille vierge),
+        activez une ou deux couleurs puis peignez la grille (clic gauche ou glissé) : avec deux
+        couleurs actives, chaque case est peinte en deux moitiés. Clic droit sur une case pour
+        l'effacer. Chaque couleur a sa propre signification, modifiable dans la palette.
       </Typography>
 
       {/* Sélection de la range */}
@@ -128,7 +131,12 @@ const RangeColoring: React.FC = () => {
           sx={{ minWidth: 260 }}
           data-testid="range-selector"
         >
-          {ranges.length === 0 && <MenuItem value="">Aucune range enregistrée</MenuItem>}
+          <MenuItem value={EMPTY_RANGE_ID}>Range vide (nouvelle)</MenuItem>
+          {ranges.length === 0 && (
+            <MenuItem value="" disabled>
+              Aucune range enregistrée
+            </MenuItem>
+          )}
           {ranges.map((range) => (
             <MenuItem key={range.id} value={range.id}>
               {range.name} ({range.position})
@@ -138,6 +146,7 @@ const RangeColoring: React.FC = () => {
         {selectedRange && (
           <Chip label={`${selectedRange.range_type} · ${selectedRange.position}`} size="small" />
         )}
+        {selectedRangeId === EMPTY_RANGE_ID && <Chip label="Range vide" size="small" />}
         {selectedRangeId != null && (
           <Tooltip title="Effacer toutes les couleurs de cette range">
             <Button
