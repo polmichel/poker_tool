@@ -14,7 +14,8 @@ import { DeleteSweep as DeleteSweepIcon, Palette as PaletteIcon } from '@mui/ico
 import { useSearchParams } from 'react-router';
 import { ColoringGrid, ColoringPalette } from '../components';
 import { useRanges, useRangeColoring } from '../hooks';
-import { EMPTY_RANGE_ID, MAX_ACTIVE_COLOR_SLOTS } from '../utils/constants';
+import { ColorSlot } from '../types';
+import { COLOR_SLOT_CYCLE, EMPTY_RANGE_ID, MAX_ACTIVE_COLOR_SLOTS } from '../utils/constants';
 
 /**
  * Module « Le Coloriste » : outil de coloriage pour réviser les ranges
@@ -33,11 +34,51 @@ const RangeColoring: React.FC = () => {
     paramRangeId !== null ? parseInt(paramRangeId, 10) : null,
   );
 
-  const { slots, cells, updateSlot, addSlot, removeSlot, paint, clearCell, clearAll } =
-    useRangeColoring(selectedRangeId);
+  const { slots, cells, setSlots, paint, clearCell, clearAll } = useRangeColoring(selectedRangeId);
 
   // Couleurs actives (peintes d'un coup) : 1 à MAX_ACTIVE_COLOR_SLOTS.
   const [activeSlotIds, setActiveSlotIds] = useState<string[]>([]);
+
+  // Mode édition de la palette : les modifications portent sur un brouillon
+  // (draftSlots) et ne sont persistées qu'au clic sur « Sauvegarder ».
+  const [editing, setEditing] = useState(false);
+  const [draftSlots, setDraftSlots] = useState<ColorSlot[]>([]);
+
+  const startEditing = useCallback(() => {
+    setDraftSlots(slots.map((s) => ({ ...s })));
+    setEditing(true);
+  }, [slots]);
+
+  const saveEditing = useCallback(() => {
+    setSlots(draftSlots);
+    setEditing(false);
+  }, [draftSlots, setSlots]);
+
+  const cancelEditing = useCallback(() => {
+    setEditing(false);
+  }, []);
+
+  const draftSlotChange = useCallback(
+    (slotId: string, patch: Partial<Pick<ColorSlot, 'color' | 'label'>>) => {
+      setDraftSlots((prev) => prev.map((s) => (s.id === slotId ? { ...s, ...patch } : s)));
+    },
+    [],
+  );
+
+  const draftAddSlot = useCallback(() => {
+    setDraftSlots((prev) => [
+      ...prev,
+      {
+        id: `c${Date.now()}`,
+        color: COLOR_SLOT_CYCLE[prev.length % COLOR_SLOT_CYCLE.length],
+        label: 'Nouvelle couleur',
+      },
+    ]);
+  }, []);
+
+  const draftRemoveSlot = useCallback((slotId: string) => {
+    setDraftSlots((prev) => prev.filter((s) => s.id !== slotId));
+  }, []);
 
   const toggleSlot = useCallback((slotId: string) => {
     setActiveSlotIds((prev) => {
@@ -53,6 +94,7 @@ const RangeColoring: React.FC = () => {
     (id: number | null) => {
       setSelectedRangeId(id);
       setActiveSlotIds([]);
+      setEditing(false);
       if (id == null) {
         searchParams.delete('range');
       } else {
@@ -114,7 +156,7 @@ const RangeColoring: React.FC = () => {
         Choisissez une range enregistrée (ou « Range vide » pour partir d'une grille vierge),
         activez une ou deux couleurs puis peignez la grille (clic gauche ou glissé) : avec deux
         couleurs actives, chaque case est peinte en deux moitiés. Clic droit sur une case pour
-        l'effacer. Chaque couleur a sa propre signification, modifiable dans la palette.
+        l'effacer. Chaque couleur a sa propre signification, modifiable via le bouton crayon de la palette.
       </Typography>
 
       {/* Sélection de la range */}
@@ -200,12 +242,16 @@ const RangeColoring: React.FC = () => {
                 />
               </Box>
               <ColoringPalette
-                slots={slots}
+                slots={editing ? draftSlots : slots}
                 activeSlotIds={activeSlotIds}
+                editing={editing}
                 onToggleActive={toggleSlot}
-                onSlotChange={updateSlot}
-                onAddSlot={addSlot}
-                onRemoveSlot={removeSlot}
+                onSlotChange={draftSlotChange}
+                onAddSlot={draftAddSlot}
+                onRemoveSlot={draftRemoveSlot}
+                onStartEditing={startEditing}
+                onSave={saveEditing}
+                onCancelEditing={cancelEditing}
               />
             </Box>
           </Paper>

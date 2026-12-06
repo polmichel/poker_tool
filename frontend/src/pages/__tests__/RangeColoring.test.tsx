@@ -91,12 +91,43 @@ describe('RangeColoring page', () => {
     expect(screen.getByTestId('legend-chip-c1').textContent).toContain('0 mains');
   });
 
-  it('edits the meaning (label) of a color', () => {
+  it('shows no editable text inputs by default (selection mode)', () => {
     renderPage('/coloriage?range=1');
+    expect(screen.queryByTestId('palette-label-input-c1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('palette-color-input-c1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('palette-label-c1').textContent).toBeTruthy();
+    expect(screen.getByTestId('palette-edit-toggle')).toBeInTheDocument();
+  });
+
+  it('edits the meaning (label) of a color in edit mode and persists on save', () => {
+    renderPage('/coloriage?range=1');
+    fireEvent.click(screen.getByTestId('palette-edit-toggle'));
     fireEvent.change(screen.getByTestId('palette-label-input-c1'), {
       target: { value: 'À retravailler' },
     });
+    // Tant que « Sauvegarder » n'est pas cliqué, la légende garde l'ancien libellé.
+    expect(screen.getByTestId('legend-chip-c1').textContent).not.toContain('À retravailler');
+    fireEvent.click(screen.getByTestId('palette-save'));
     expect(screen.getByTestId('legend-chip-c1').textContent).toContain('À retravailler');
+    const raw = localStorage.getItem('poker_tool_coloring_1_1');
+    expect(JSON.parse(raw!).slots.find((s: { id: string }) => s.id === 'c1').label).toBe(
+      'À retravailler',
+    );
+  });
+
+  it('discards draft changes on cancel (no persistence)', () => {
+    renderPage('/coloriage?range=1');
+    fireEvent.click(screen.getByTestId('palette-edit-toggle'));
+    fireEvent.change(screen.getByTestId('palette-label-input-c1'), {
+      target: { value: 'Brouillon' },
+    });
+    fireEvent.click(screen.getByTestId('palette-cancel'));
+    expect(screen.getByTestId('legend-chip-c1').textContent).not.toContain('Brouillon');
+    expect(screen.queryByTestId('palette-label-input-c1')).not.toBeInTheDocument();
+    const raw = localStorage.getItem('poker_tool_coloring_1_1');
+    expect(JSON.parse(raw!).slots.find((s: { id: string }) => s.id === 'c1').label).not.toBe(
+      'Brouillon',
+    );
   });
 
   it('clears all colors after confirmation', () => {
