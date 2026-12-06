@@ -23,6 +23,7 @@ from ...use_cases.current_user import CurrentUser
 from ...use_cases.end_training_session import EndTrainingSession
 from ...use_cases.global_stats import GlobalStats
 from ...use_cases.login_user import LoginUser
+from ...use_cases.player_tracking import PlayerTracking
 from ...use_cases.register_user import RegisterUser
 from ...use_cases.start_training_session import StartTrainingSession
 from ...use_cases.update_range import UpdateRange
@@ -31,6 +32,7 @@ from .controllers.auth import AuthController
 from .controllers.equity import EquityController
 from .controllers.ranges import RangeController
 from .controllers.stats import StatsController
+from .controllers.tracking import TrackingController
 from .controllers.training import TrainingController
 
 
@@ -66,6 +68,7 @@ class FlaskApp:
         end_training: EndTrainingSession,
         global_stats: GlobalStats,
         user_stats: UserStats,
+        player_tracking: PlayerTracking,
         table_equity: EquityCalculator,
         monte_carlo_equity: EquityCalculator,
     ):
@@ -87,6 +90,7 @@ class FlaskApp:
             AuthController(register_user, login_user, current_user),
             TrainingController(sessions, start_training, answer_question, end_training),
             StatsController(global_stats, user_stats),
+            TrackingController(player_tracking),
             EquityController(table_equity, monte_carlo_equity),
         ]
         self._register_routes()

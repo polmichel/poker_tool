@@ -11,6 +11,7 @@ import {
   GlobalStatsSchema,
   UserStatsSchema,
   EquityResultSchema,
+  PlayerTrackingStatsSchema,
 } from '../domain';
 
 // ============================================================================
@@ -145,6 +146,13 @@ export type GlobalStatsResponse = z.infer<typeof GlobalStatsResponseSchema>;
 
 export const UserStatsResponseSchema = UserStatsSchema;
 export type UserStatsResponse = z.infer<typeof UserStatsResponseSchema>;
+
+// ============================================================================
+// Player Tracking API Response Types
+// ============================================================================
+
+export const PlayerTrackingStatsResponseSchema = PlayerTrackingStatsSchema;
+export type PlayerTrackingStatsResponse = z.infer<typeof PlayerTrackingStatsResponseSchema>;
 
 // ============================================================================
 // Equity API Response Types

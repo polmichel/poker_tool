@@ -7,3 +7,4 @@ export * from './poker';
 export * from './training';
 export * from './stats';
 export * from './auth';
+export * from './tracking';

@@ -93,6 +93,15 @@ export const APP_ENTRIES: AppEntry[] = [
     icon: 'Calculate',
   },
   {
+    slug: 'tracking',
+    title: 'Suivi de joueurs',
+    tagline: 'Vos stats depuis vos hand histories Winamax',
+    description:
+      'Analysez vos fichiers hand history Winamax stock\u00e9s en local et retrouvez les statistiques de chaque joueur (VPIP, PFR, agression, winrate).',
+    accent: '#38bdf8',
+    icon: 'TrackChanges',
+  },
+  {
     slug: 'icm',
     title: 'ICM / Push-Fold',
     tagline: 'Bientôt disponible',
@@ -115,6 +124,7 @@ export const MODULE_ROUTES: Record<string, { title: string; paths: string[] }> =
   coloriste: { title: 'Le Coloriste', paths: ['/coloriage'] },
   simulateur: { title: 'Le Simulateur', paths: ['/training'] },
   stats: { title: 'Statistiques', paths: ['/stats'] },
+  tracking: { title: 'Suivi de joueurs', paths: ['/tracking'] },
   data: { title: 'Import / Export', paths: ['/import-export'] },
   equity: { title: "Calculateur d'Équité", paths: ['/equity'] },
 };
@@ -145,6 +155,8 @@ export function moduleRoute(slug: string): string | null {
       return '/training';
     case 'stats':
       return '/stats';
+    case 'tracking':
+      return '/tracking';
     case 'data':
       return '/import-export';
     case 'equity':

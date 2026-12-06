@@ -23,6 +23,7 @@ import {
   Logout,
   Person,
   ArrowBack,
+  TrackChanges,
 } from '@mui/icons-material';
 
 export type IconComponent = OverridableComponent<SvgIconTypeMap<{}, 'svg'>>;
@@ -44,6 +45,7 @@ const ICONS: Record<string, IconComponent> = {
   Logout,
   Person,
   ArrowBack,
+  TrackChanges,
 };
 
 /** Resolve an icon name to its component. Falls back to Home. */

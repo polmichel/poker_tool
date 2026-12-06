@@ -20,6 +20,7 @@ export { RangesApi } from './RangesApi';
 export { AuthApi } from './AuthApi';
 export { TrainingApi } from './TrainingApi';
 export { StatsApi } from './StatsApi';
+export { TrackingApi } from './TrackingApi';
 export { EquityApi, EquityMissingError } from './EquityApi';
 
 // Re-export types from TrainingApi for backward compatibility
@@ -32,3 +33,4 @@ export type {
 
 // Re-export all types from the types directory
 export type { GlobalStats, UserStats } from '../types/domain/stats';
+export type { PlayerTrackingStats } from '../types/domain/tracking';

@@ -10,6 +10,7 @@ from typing import ClassVar
 
 from poker_tool.interfaces.equity_calculator import EquityCalculator
 from poker_tool.interfaces.hand_evaluator import HandEvaluator
+from poker_tool.interfaces.hand_history_source import HandHistorySource
 from poker_tool.interfaces.ranges import Ranges
 from poker_tool.interfaces.training_sessions import TrainingSessions
 from poker_tool.interfaces.users import Users
@@ -168,6 +169,16 @@ class FakeEquityCalculator(EquityCalculator):
         iterations: int | None = None,
     ) -> EquityResult:
         return self._result
+
+
+class FakeHandHistorySource(HandHistorySource):
+    """In-memory HandHistorySource returning fixed raw texts."""
+
+    def __init__(self, texts: list[str] | None = None) -> None:
+        self._texts = texts if texts is not None else []
+
+    def hand_histories(self) -> list[str]:
+        return list(self._texts)
 
 
 class FakeHandEvaluator(HandEvaluator):

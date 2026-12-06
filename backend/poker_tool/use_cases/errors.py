@@ -53,6 +53,13 @@ class SessionNotFound(NotFoundError):
         super().__init__("Training session", session_id)
 
 
+class PlayerNotFound(NotFoundError):
+    """Raised when a player is not present in any hand history."""
+
+    def __init__(self, player_name: str | None = None) -> None:
+        super().__init__("Player", player_name)
+
+
 # ============================================================================
 # Authentication Errors
 # ============================================================================

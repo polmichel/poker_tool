@@ -5,6 +5,7 @@ export { default as RangeEditor } from './RangeEditor';
 export { default as RangeColoring } from './RangeColoring';
 export { default as Training } from './Training';
 export { default as Stats } from './Stats';
+export { default as Tracking } from './Tracking';
 export { default as ImportExport } from './ImportExport';
 export { default as Equity } from './Equity';
 export { default as Login } from './Login';

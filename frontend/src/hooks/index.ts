@@ -4,6 +4,7 @@ export { useTrainingSession } from './useTrainingSession';
 export { useTrainingQuestions } from './useTrainingQuestions';
 export { useTrainingModes } from './useTrainingModes';
 export { useStats } from './useStats';
+export { useTracking } from './useTracking';
 export { useAuth } from './useAuth';
 export { useEquity } from './useEquity';
 export { useAsyncState } from './useAsyncState';

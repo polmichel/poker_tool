@@ -24,6 +24,7 @@ from poker_tool.use_cases.get_range_by_id import GetRangeById
 from poker_tool.use_cases.get_ranges_by_user import GetRangesByUser
 from poker_tool.use_cases.global_stats import GlobalStats
 from poker_tool.use_cases.login_user import LoginUser
+from poker_tool.use_cases.player_tracking import PlayerTracking
 from poker_tool.use_cases.register_user import RegisterUser
 from poker_tool.use_cases.resolve_user import ResolveUser
 from poker_tool.use_cases.start_training_session import StartTrainingSession
@@ -33,6 +34,7 @@ from poker_tool.use_cases.user_stats import UserStats
 from ...unit.use_cases.fakes import (
     FakeAuth,
     FakeEquityCalculator,
+    FakeHandHistorySource,
     FakeRanges,
     FakeSessions,
     FakeUsers,
@@ -105,11 +107,13 @@ class TestFlaskApp(unittest.TestCase):
         self.end_training = EndTrainingSession(self.sessions)
         self.global_stats = GlobalStats(self.ranges, self.users, self.sessions)
         self.user_stats = UserStats(self.users, self.ranges, self.sessions)
+        self.player_tracking = PlayerTracking(FakeHandHistorySource())
 
     def _make_app(
         self,
         global_stats=None,
         user_stats=None,
+        player_tracking=None,
         equity_calculator=None,
     ):
         return FlaskApp(
@@ -132,6 +136,7 @@ class TestFlaskApp(unittest.TestCase):
             end_training=self.end_training,
             global_stats=global_stats or self.global_stats,
             user_stats=user_stats or self.user_stats,
+            player_tracking=player_tracking or self.player_tracking,
             table_equity=equity_calculator or FakeEquityCalculator(),
             monte_carlo_equity=FakeEquityCalculator(),
         )
