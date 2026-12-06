@@ -44,3 +44,8 @@ class Config:
             return int(self._env.get("JWT_ACCESS_TOKEN_EXPIRES", "3600"))
         except ValueError:
             return 3600
+
+    @property
+    def winamax_hand_history_dir(self) -> str:
+        default = os.path.join(os.path.expanduser("~"), "Documents", "Winamax", "handhistory")
+        return self._env.get("WINAMAX_HAND_HISTORY_DIR", default)

@@ -30,6 +30,7 @@ from poker_tool.use_cases.get_range_by_id import GetRangeById
 from poker_tool.use_cases.get_ranges_by_user import GetRangesByUser
 from poker_tool.use_cases.global_stats import GlobalStats
 from poker_tool.use_cases.login_user import LoginUser
+from poker_tool.use_cases.player_tracking import PlayerTracking
 from poker_tool.use_cases.register_user import RegisterUser
 from poker_tool.use_cases.resolve_user import ResolveUser
 from poker_tool.use_cases.start_training_session import StartTrainingSession
@@ -39,6 +40,7 @@ from poker_tool.use_cases.user_stats import UserStats
 from ...unit.use_cases.fakes import (
     FakeAuth,
     FakeEquityCalculator,
+    FakeHandHistorySource,
     FakeRanges,
     FakeSessions,
     FakeUsers,
@@ -100,6 +102,7 @@ class TestJsonErrorHandling(unittest.TestCase):
             end_training=self.end_training,
             global_stats=self.global_stats,
             user_stats=self.user_stats,
+            player_tracking=PlayerTracking(FakeHandHistorySource()),
             table_equity=FakeEquityCalculator(),
             monte_carlo_equity=FakeEquityCalculator(),
         )

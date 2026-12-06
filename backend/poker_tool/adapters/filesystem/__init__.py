@@ -1,0 +1,3 @@
+"""
+Filesystem adapters (Elegant Objects).
+"""

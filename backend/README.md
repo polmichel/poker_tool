@@ -17,12 +17,17 @@ backend/
 │   │   ├── user.py, range.py, hand.py, position.py, range_type.py, action.py
 │   │   ├── training/
 │   │   │   ├── session.py, question.py
-│   │   └── stats/
-│   │       ├── user_stats.py, global_stats.py
+│   │   ├── stats/
+│   │   │   ├── user_stats.py, global_stats.py
+│   │   └── tracking/                # Player tracking from Winamax hand histories
+│   │       ├── winamax_hand.py, hand_history_parser.py, player_tracker.py, player_stats.py
 │   ├── interfaces/                  # Ports (abstract interfaces)
 │   │   ├── storage.py               # Storage port
-│   │   └── auth.py                  # Auth port
+│   │   ├── auth.py                  # Auth port
+│   │   └── hand_history_source.py   # Hand history source port
 │   ├── adapters/                    # Concrete implementations of the ports
+│   │   ├── filesystem/              # LocalDirectoryHandHistory (HandHistorySource)
+│   │   │   └── hand_history.py
 │   │   ├── sqlalchemy/              # SqlAlchemyStorage (Storage)
 │   │   │   ├── storage.py, models.py
 │   │   └── jwt/                     # JwtAuth (Auth)
@@ -66,6 +71,7 @@ and injected in the composition root. No secrets are hard-coded. See
 | `DATABASE_URL`                 | `sqlite:///poker_tool.db`            | SQLAlchemy database URI      |
 | `CORS_ORIGINS`                 | `*`                                  | Comma-separated origins      |
 | `JWT_ACCESS_TOKEN_EXPIRES`      | `3600`                               | Token lifetime in seconds    |
+| `WINAMAX_HAND_HISTORY_DIR`      | `~/Documents/Winamax/handhistory`    | Local Winamax hand histories |
 
 > The defaults are for local development only. Provide real secrets in any
 > non-dev environment.

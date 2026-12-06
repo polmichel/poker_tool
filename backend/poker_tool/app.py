@@ -14,6 +14,7 @@ from .adapters.equity import (
     NoTableEquityCalculator,
     TableEquityCalculator,
 )
+from .adapters.filesystem.hand_history import LocalDirectoryHandHistory
 from .adapters.jwt.auth import JwtAuth
 from .adapters.sqlalchemy.ranges import SqlRanges
 from .adapters.sqlalchemy.training_sessions import SqlTrainingSessions
@@ -34,6 +35,7 @@ from .use_cases.get_range_by_id import GetRangeById
 from .use_cases.get_ranges_by_user import GetRangesByUser
 from .use_cases.global_stats import GlobalStats
 from .use_cases.login_user import LoginUser
+from .use_cases.player_tracking import PlayerTracking
 from .use_cases.register_user import RegisterUser
 from .use_cases.resolve_user import ResolveUser
 from .use_cases.simulate_equity import SimulateEquity
@@ -60,6 +62,7 @@ class PokerTool:
         self.ranges = SqlRanges(self.app)
         self.sessions = SqlTrainingSessions(self.app)
         self.auth = JwtAuth(self.app, self.config)
+        self.hand_history = LocalDirectoryHandHistory(self.config.winamax_hand_history_dir)
 
         # Create use cases (each receives its dependencies via constructor)
         self.resolve_user = ResolveUser(self.users, self.auth)
@@ -81,6 +84,7 @@ class PokerTool:
         self.end_training = EndTrainingSession(self.sessions)
         self.global_stats = GlobalStats(self.ranges, self.users, self.sessions)
         self.user_stats = UserStats(self.users, self.ranges, self.sessions)
+        self.player_tracking = PlayerTracking(self.hand_history)
         self.simulate_equity = SimulateEquity(TreysEvaluator())
         # Equity strategy: the exact pre-computed table is the default. A plain
         # "Simulate" (no iterations) returns the instant, reproducible exact
@@ -121,6 +125,7 @@ class PokerTool:
             end_training=self.end_training,
             global_stats=self.global_stats,
             user_stats=self.user_stats,
+            player_tracking=self.player_tracking,
             table_equity=self.table_equity,
             monte_carlo_equity=self.monte_carlo_equity,
         )
