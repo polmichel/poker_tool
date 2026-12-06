@@ -156,7 +156,8 @@ const RangeColoring: React.FC = () => {
         Choisissez une range enregistrée (ou « Range vide » pour partir d'une grille vierge),
         activez une ou deux couleurs puis peignez la grille (clic gauche ou glissé) : avec deux
         couleurs actives, chaque case est peinte en deux moitiés. Clic droit sur une case pour
-        l'effacer. Chaque couleur a sa propre signification, modifiable via le bouton crayon de la palette.
+        l'effacer. Chaque couleur a sa propre signification, modifiable via le bouton crayon de la
+        palette.
       </Typography>
 
       {/* Sélection de la range */}
