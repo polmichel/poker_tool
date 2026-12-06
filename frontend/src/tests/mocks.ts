@@ -8,6 +8,7 @@
 import { AuthApi } from '../api/AuthApi';
 import { RangesApi } from '../api/RangesApi';
 import { StatsApi } from '../api/StatsApi';
+import { TrackingApi } from '../api/TrackingApi';
 import { EquityApi } from '../api/EquityApi';
 import { TrainingApi } from '../api/TrainingApi';
 import { makeRange } from './factories';
@@ -52,6 +53,10 @@ export function makeMockStatsApi(): jest.Mocked<StatsApi> {
     'export',
     'recentActivity',
   ]);
+}
+
+export function makeMockTrackingApi(): jest.Mocked<TrackingApi> {
+  return makeMockedInstance<TrackingApi>(['players', 'stats']);
 }
 
 export function makeMockEquityApi(): jest.Mocked<EquityApi> {

@@ -17,6 +17,7 @@ import {
   RangeColoring,
   Training,
   Stats,
+  Tracking,
   ImportExport,
   Equity,
   Login,
@@ -86,6 +87,14 @@ const App: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <Stats />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/tracking"
+                element={
+                  <ProtectedRoute>
+                    <Tracking />
                   </ProtectedRoute>
                 }
               />

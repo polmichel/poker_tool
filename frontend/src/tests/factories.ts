@@ -14,6 +14,7 @@ import type {
 } from '../types/domain/training';
 import type { User, AuthResponse } from '../types/domain/auth';
 import type { GlobalStats, UserStats, EquityResult, EquityByHand } from '../types/domain/stats';
+import type { PlayerTrackingStats } from '../types/domain/tracking';
 
 export function makeHand(overrides: Partial<Hand> = {}): Hand {
   return {
@@ -119,6 +120,21 @@ export function makeUserStats(overrides: Partial<UserStats> = {}): UserStats {
     total_ranges: 2,
     best_score: 90,
     worst_score: 70,
+    ...overrides,
+  };
+}
+
+export function makePlayerTrackingStats(
+  overrides: Partial<PlayerTrackingStats> = {},
+): PlayerTrackingStats {
+  return {
+    player: 'Hero',
+    hands_played: 2,
+    vpip: 100,
+    pfr: 50,
+    aggression_factor: null,
+    total_won: 185.25,
+    winrate_bb_per_100: 926.25,
     ...overrides,
   };
 }
