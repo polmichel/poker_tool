@@ -33,8 +33,14 @@ export interface ColoringPaletteProps {
   slots: ColorSlot[];
   activeSlotIds: string[];
   maxActive?: number;
+  // Mode édition : libellés/couleurs éditables + boutons sauvegarder/annuler.
+  // Hors mode édition, les lignes ne servent qu'à sélectionner une couleur.
+  editing?: boolean;
   onToggleActive: (slotId: string) => void;
   onSlotChange: (slotId: string, patch: Partial<Pick<ColorSlot, 'color' | 'label'>>) => void;
   onAddSlot: () => void;
   onRemoveSlot: (slotId: string) => void;
+  onStartEditing?: () => void;
+  onSave?: () => void;
+  onCancelEditing?: () => void;
 }

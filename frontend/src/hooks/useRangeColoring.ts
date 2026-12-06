@@ -100,6 +100,20 @@ export function useRangeColoring(rangeId: number | null) {
     });
   }, []);
 
+  // Remplace toute la liste des slots (mode édition de la palette) et
+  // nettoie les cellules des slots supprimés.
+  const setSlots = useCallback((next: ColorSlot[]) => {
+    setColoring((prev) => {
+      const ids = new Set(next.map((s) => s.id));
+      const cells: Record<string, string[]> = {};
+      for (const [hand, slotIds] of Object.entries(prev.cells)) {
+        const kept = slotIds.filter((id) => ids.has(id));
+        if (kept.length > 0) cells[hand] = kept;
+      }
+      return { slots: next, cells };
+    });
+  }, []);
+
   // Ajoute les slots donnés à une main (union, sans doublons). Une main sans
   // couleur restante est retirée de la map.
   const paint = useCallback((hand: string, slotIds: string[]) => {
@@ -136,6 +150,7 @@ export function useRangeColoring(rangeId: number | null) {
     updateSlot,
     addSlot,
     removeSlot,
+    setSlots,
     paint,
     clearCell,
     clearAll,
