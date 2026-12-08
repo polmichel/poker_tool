@@ -52,6 +52,30 @@ class TestPlayerTracker(unittest.TestCase):
         self.assertEqual(stats, PlayerStats(player="Nobody"))
         self.assertEqual(stats.to_dict()["hands_played"], 0)
 
+    def test_winnings_stats(self):
+        """Hero won one hand out of two, for an average of 92.62 per hand."""
+        self.assertEqual(self.hero.hands_won, 1)
+        self.assertAlmostEqual(self.hero.winrate_hands_percent, 50.0)
+        self.assertAlmostEqual(self.hero.avg_won_per_hand, 185.25 / 2)
+        self.assertAlmostEqual(self.hero.biggest_win, 185.25)
+
+    def test_showdown_stats(self):
+        """Hero never showed down; Villain1 showed once and won it."""
+        self.assertAlmostEqual(self.hero.wtsd_percent, 0.0)
+        self.assertIsNone(self.hero.w_sd_percent)
+        villain = PlayerTracker().stats_for("Villain1", self.hands)
+        self.assertAlmostEqual(villain.wtsd_percent, 50.0)
+        self.assertAlmostEqual(villain.w_sd_percent, 100.0)
+
+    def test_winnings_timeline_is_chronological_and_cumulative(self):
+        """The timeline follows hand dates and accumulates winnings."""
+        timeline = self.hero.winnings_timeline
+        self.assertEqual([p["hand_id"] for p in timeline], ["1000000001", "1000000002"])
+        self.assertEqual(timeline[0]["played_at"], "2024-06-01T20:00:00")
+        self.assertEqual(timeline[0]["won"], 185.25)
+        self.assertEqual(timeline[1]["won"], 0.0)
+        self.assertEqual(timeline[1]["cumulative"], 185.25)
+
     def test_player_stats_to_dict_is_json_safe(self):
         """to_dict rounds floats and keeps None for undefined AF."""
         data = self.hero.to_dict()
@@ -65,6 +89,26 @@ class TestPlayerTracker(unittest.TestCase):
                 "aggression_factor": None,
                 "total_won": 185.25,
                 "winrate_bb_per_100": 926.25,
+                "hands_won": 1,
+                "winrate_hands_percent": 50.0,
+                "avg_won_per_hand": 92.62,
+                "biggest_win": 185.25,
+                "wtsd_percent": 0.0,
+                "w_sd_percent": None,
+                "winnings_timeline": [
+                    {
+                        "hand_id": "1000000001",
+                        "played_at": "2024-06-01T20:00:00",
+                        "won": 185.25,
+                        "cumulative": 185.25,
+                    },
+                    {
+                        "hand_id": "1000000002",
+                        "played_at": "2024-06-01T20:05:00",
+                        "won": 0.0,
+                        "cumulative": 185.25,
+                    },
+                ],
             },
         )
 

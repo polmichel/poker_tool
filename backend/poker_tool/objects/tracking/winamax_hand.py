@@ -60,6 +60,8 @@ class WinamaxHand:
         players: list[str],
         actions: list[PlayerAction],
         winnings: dict[str, float],
+        played_at: str | None = None,
+        showed: tuple[str, ...] = (),
     ):
         self._hand_id = hand_id
         self._table = table
@@ -68,6 +70,8 @@ class WinamaxHand:
         self._players = tuple(players)
         self._actions = tuple(actions)
         self._winnings = dict(winnings)
+        self._played_at = played_at
+        self._showed = tuple(showed)
 
     @property
     def hand_id(self) -> str:
@@ -104,6 +108,16 @@ class WinamaxHand:
         """Chips won per player at showdown/summary."""
         return dict(self._winnings)
 
+    @property
+    def played_at(self) -> str | None:
+        """Hand timestamp as an ISO string, when present in the header."""
+        return self._played_at
+
+    @property
+    def showed(self) -> tuple[str, ...]:
+        """Names of the players who showed their hand at showdown."""
+        return self._showed
+
     def has_player(self, player: str) -> bool:
         """Whether the player was seated in this hand (case-insensitive)."""
         needle = player.strip().lower()
@@ -121,3 +135,8 @@ class WinamaxHand:
             if name.lower() == needle:
                 return amount
         return 0.0
+
+    def went_to_showdown(self, player: str) -> bool:
+        """Whether the player showed their hand at showdown (case-insensitive)."""
+        needle = player.strip().lower()
+        return any(p.lower() == needle for p in self._showed)

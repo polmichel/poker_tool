@@ -109,6 +109,19 @@ class TestWinamaxHandParser(unittest.TestCase):
         self.assertEqual(self.hands[1].winnings, {"Villain1": 57.0})
         self.assertEqual(self.hands[1].winnings_for("Hero"), 0.0)
 
+    def test_parses_played_at_from_header(self):
+        """The header date is exposed as an ISO timestamp."""
+        self.assertEqual(self.hands[0].played_at, "2024-06-01T20:00:00")
+        self.assertEqual(self.hands[1].played_at, "2024-06-01T20:05:00")
+
+    def test_parses_showed_players_from_summary(self):
+        """Summary 'showed' lines give the players who went to showdown."""
+        self.assertEqual(self.hands[0].showed, ())
+        self.assertFalse(self.hands[0].went_to_showdown("Hero"))
+        self.assertEqual(self.hands[1].showed, ("Villain1",))
+        self.assertTrue(self.hands[1].went_to_showdown("villain1"))
+        self.assertFalse(self.hands[1].went_to_showdown("Hero"))
+
     def test_parses_tournament_level_blinds(self):
         """Tournament headers expose blinds via the Level clause."""
         text = (
@@ -123,6 +136,7 @@ class TestWinamaxHandParser(unittest.TestCase):
         hands = WinamaxHandParser().parse(text)
         self.assertEqual(len(hands), 1)
         self.assertEqual(hands[0].big_blind, 50.0)
+        self.assertIsNone(hands[0].played_at)
 
     def test_empty_text_yields_no_hands(self):
         """Empty input yields an empty list."""

@@ -35,14 +35,35 @@ describe('Tracking page', () => {
     render(<Tracking />);
     expect(screen.getByText('Suivi de joueurs')).toBeInTheDocument();
     expect(screen.getByText('Mains jouées')).toBeInTheDocument();
+    expect(screen.getByText('Mains gagnées')).toBeInTheDocument();
+    expect(screen.getByText('Winrate (mains)')).toBeInTheDocument();
     expect(screen.getByText('VPIP')).toBeInTheDocument();
     expect(screen.getByText('PFR')).toBeInTheDocument();
     expect(screen.getByText("Facteur d'agression")).toBeInTheDocument();
+    expect(screen.getByText('WTSD')).toBeInTheDocument();
+    expect(screen.getByText('W$SD')).toBeInTheDocument();
     expect(screen.getByText('Gains totaux')).toBeInTheDocument();
+    expect(screen.getByText('Gain moyen / main')).toBeInTheDocument();
+    expect(screen.getByText('Plus gros gain')).toBeInTheDocument();
     expect(screen.getByText('Winrate (bb/100)')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('100.0 %')).toBeInTheDocument();
-    expect(screen.getByText('50.0 %')).toBeInTheDocument();
+    // PFR et Winrate (mains) valent tous deux 50.0 % dans la factory
+    expect(screen.getAllByText('50.0 %').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('renders the winnings charts', () => {
+    render(<Tracking />);
+    expect(screen.getByText('Gains cumulés')).toBeInTheDocument();
+    expect(screen.getByText('Gains par main')).toBeInTheDocument();
+  });
+
+  it('shows an explanatory legend when hovering a statistic', async () => {
+    render(<Tracking />);
+    fireEvent.mouseOver(screen.getByText('VPIP'));
+    expect(await screen.findByText(/Voluntarily Put \$ In Pot/i)).toBeInTheDocument();
+    fireEvent.mouseOver(screen.getByText('Gain moyen / main'));
+    expect(await screen.findByText(/Gain moyen du joueur par main jouée/i)).toBeInTheDocument();
   });
 
   it('shows infinity for an undefined aggression factor', () => {
@@ -54,7 +75,7 @@ describe('Tracking page', () => {
   it('shows n/a when the winrate is unknown', () => {
     mockHookState.playerStats = makePlayerTrackingStats({ winrate_bb_per_100: null });
     render(<Tracking />);
-    expect(screen.getByText('n/a')).toBeInTheDocument();
+    expect(screen.getAllByText('n/a').length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows an info alert when no player is detected', () => {

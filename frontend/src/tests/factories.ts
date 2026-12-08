@@ -135,6 +135,26 @@ export function makePlayerTrackingStats(
     aggression_factor: null,
     total_won: 185.25,
     winrate_bb_per_100: 926.25,
+    hands_won: 1,
+    winrate_hands_percent: 50,
+    avg_won_per_hand: 92.62,
+    biggest_win: 185.25,
+    wtsd_percent: 0,
+    w_sd_percent: null,
+    winnings_timeline: [
+      {
+        hand_id: '1000000001',
+        played_at: '2024-06-01T20:00:00',
+        won: 185.25,
+        cumulative: 185.25,
+      },
+      {
+        hand_id: '1000000002',
+        played_at: '2024-06-01T20:05:00',
+        won: 0,
+        cumulative: 185.25,
+      },
+    ],
     ...overrides,
   };
 }

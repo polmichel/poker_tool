@@ -30,6 +30,11 @@ class TestPlayerTracking(unittest.TestCase):
         self.assertIsNone(stats["aggression_factor"])
         self.assertEqual(stats["total_won"], 185.25)
         self.assertEqual(stats["winrate_bb_per_100"], 926.25)
+        self.assertEqual(stats["hands_won"], 1)
+        self.assertEqual(stats["winrate_hands_percent"], 50.0)
+        self.assertEqual(stats["avg_won_per_hand"], 92.62)
+        self.assertEqual(len(stats["winnings_timeline"]), 2)
+        self.assertEqual(stats["winnings_timeline"][-1]["cumulative"], 185.25)
 
     def test_stats_merges_multiple_files(self):
         """Hands from every file of the source are aggregated."""
