@@ -636,10 +636,10 @@ const Ranges: React.FC = () => {
               onDrag={handleRangeDrag}
               onDragEnd={handleRangeDragEnd}
               sx={{
-                p: 2,
-                mb: 1.5,
+                p: 1.25,
+                mb: 1,
                 border: `1px solid ${THEME_COLORS.border}`,
-                borderRadius: 2,
+                borderRadius: 1.5,
                 cursor: draggingRangeId === range.id ? 'grabbing' : 'grab',
                 opacity: draggingRangeId === range.id ? 0.5 : 1,
                 backgroundColor:
@@ -652,11 +652,20 @@ const Ranges: React.FC = () => {
               }}
               onClick={() => handleSelectRangeNew(range.id || 0)}
             >
-              <DragHandleIcon sx={{ mr: 1, opacity: 0.6, fontSize: 16 }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                {range.name}
-              </Typography>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DragHandleIcon sx={{ opacity: 0.5, fontSize: 14 }} />
+                <Typography
+                  variant="subtitle2"
+                  noWrap
+                  sx={{ fontWeight: 600, fontSize: '0.85rem', flex: 1 }}
+                >
+                  {range.name}
+                </Typography>
+                <Typography variant="caption" color="text.disabled" sx={{ flexShrink: 0 }}>
+                  {Object.keys(range.hands).length} mains
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.75 }}>
                 <Chip
                   label={
                     RANGE_TYPES.find((t) => t.value === range.range_type)?.label ?? range.range_type
@@ -664,19 +673,22 @@ const Ranges: React.FC = () => {
                   size="small"
                   variant="outlined"
                   color="primary"
+                  sx={{ height: 20, fontSize: 11 }}
                 />
-                <Chip label={range.position} size="small" variant="outlined" color="secondary" />
+                <Chip
+                  label={range.position}
+                  size="small"
+                  variant="outlined"
+                  color="secondary"
+                  sx={{ height: 20, fontSize: 11 }}
+                />
                 <Chip
                   label={
                     range.effective_stack_bb != null ? `${range.effective_stack_bb} BB` : 'Stack —'
                   }
                   size="small"
                   variant="outlined"
-                />
-                <Chip
-                  label={`${Object.keys(range.hands).length} mains`}
-                  size="small"
-                  variant="outlined"
+                  sx={{ height: 20, fontSize: 11 }}
                 />
               </Box>
             </Box>
