@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Box, Paper, Typography, Button, Divider, LinearProgress, Chip } from '@mui/material';
 import { CheckCircle, Cancel, ArrowForward } from '@mui/icons-material';
 import { TrainingQuestion as TrainingQuestionType, ActionType } from '../types';
-import { ACTION_COLORS, ACTION_LABELS } from '../utils/constants';
+import { useColorSlots } from '../contexts';
+import { ACTION_LABELS } from '../utils/constants';
 
 interface TrainingQuestionProps {
   question: TrainingQuestionType;
@@ -21,6 +22,7 @@ const TrainingQuestion: React.FC<TrainingQuestionProps> = ({
   questionNumber,
   totalQuestions,
 }) => {
+  const { actionColor, actionLabel } = useColorSlots();
   const [selectedAnswer, setSelectedAnswer] = useState<string>('');
 
   // Reset when a new question appears (feedback is cleared)
@@ -37,7 +39,7 @@ const TrainingQuestion: React.FC<TrainingQuestionProps> = ({
   const getAnswerLabel = (answer: string): string => {
     if (answer === 'true') return 'Oui';
     if (answer === 'false') return 'Non';
-    return ACTION_LABELS[answer as ActionType] || answer;
+    return actionLabel(answer as ActionType);
   };
 
   const isAnswered = !!feedback;
@@ -100,7 +102,9 @@ const TrainingQuestion: React.FC<TrainingQuestionProps> = ({
         </Box>
       ) : (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2, justifyContent: 'center' }}>
-          {Object.entries(ACTION_LABELS).map(([action, label]) => {
+          {Object.entries(ACTION_LABELS).map(([action]) => {
+            const label = actionLabel(action as ActionType);
+            const color = actionColor(action as ActionType);
             const isSelected = selectedAnswer === action;
             const isCorrect = feedback?.correctAnswer === action;
             const showCorrect = isAnswered && isCorrect;
@@ -118,20 +122,16 @@ const TrainingQuestion: React.FC<TrainingQuestionProps> = ({
                   py: 1.5,
                   fontSize: '1rem',
                   backgroundColor: showCorrect
-                    ? ACTION_COLORS[action as ActionType]
+                    ? color
                     : showWrong
                       ? 'error.main'
                       : isSelected
-                        ? ACTION_COLORS[action as ActionType]
+                        ? color
                         : 'transparent',
-                  borderColor: showCorrect
-                    ? ACTION_COLORS[action as ActionType]
-                    : showWrong
-                      ? 'error.main'
-                      : ACTION_COLORS[action as ActionType],
-                  color: isSelected || showCorrect ? 'white' : ACTION_COLORS[action as ActionType],
+                  borderColor: showCorrect ? color : showWrong ? 'error.main' : color,
+                  color: isSelected || showCorrect ? 'white' : color,
                   '&:hover': {
-                    backgroundColor: ACTION_COLORS[action as ActionType],
+                    backgroundColor: color,
                     color: 'white',
                   },
                 }}

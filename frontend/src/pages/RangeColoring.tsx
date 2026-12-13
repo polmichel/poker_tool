@@ -13,17 +13,17 @@ import {
 import { DeleteSweep as DeleteSweepIcon, Palette as PaletteIcon } from '@mui/icons-material';
 import { useSearchParams } from 'react-router';
 import { ColoringGrid, ColoringPalette } from '../components';
-import { useRanges, useRangeColoring } from '../hooks';
-import { ColorSlot } from '../types';
-import { COLOR_SLOT_CYCLE, EMPTY_RANGE_ID, MAX_ACTIVE_COLOR_SLOTS } from '../utils/constants';
+import { useRanges, useRangeColoring, useColorSlotsEditor } from '../hooks';
+import { EMPTY_RANGE_ID, MAX_ACTIVE_COLOR_SLOTS } from '../utils/constants';
 
 /**
  * Module « Le Coloriste » : outil de coloriage pour réviser les ranges
  * enregistrées, ou travailler sur une range vide. On choisit une range (ou la
  * « range vide »), on active 1 à 2 couleurs (chacune avec sa signification),
  * puis on peint la grille au clic/glissé : deux couleurs actives peignent les
- * deux moitiés de la case. Clic droit sur une case pour l'effacer. Le
- * coloriage est persisté localement par range.
+ * deux moitiés de la case. Clic droit sur une case pour l'effacer. Les cellules
+ * coloriées sont persistées localement par range ; le set de couleurs est
+ * partagé entre toutes les ranges (et avec la création de range).
  */
 const RangeColoring: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -34,51 +34,11 @@ const RangeColoring: React.FC = () => {
     paramRangeId !== null ? parseInt(paramRangeId, 10) : null,
   );
 
-  const { slots, cells, setSlots, paint, clearCell, clearAll } = useRangeColoring(selectedRangeId);
+  const { slots, cells, paint, clearCell, clearAll } = useRangeColoring(selectedRangeId);
+  const paletteEditor = useColorSlotsEditor();
 
   // Couleurs actives (peintes d'un coup) : 1 à MAX_ACTIVE_COLOR_SLOTS.
   const [activeSlotIds, setActiveSlotIds] = useState<string[]>([]);
-
-  // Mode édition de la palette : les modifications portent sur un brouillon
-  // (draftSlots) et ne sont persistées qu'au clic sur « Sauvegarder ».
-  const [editing, setEditing] = useState(false);
-  const [draftSlots, setDraftSlots] = useState<ColorSlot[]>([]);
-
-  const startEditing = useCallback(() => {
-    setDraftSlots(slots.map((s) => ({ ...s })));
-    setEditing(true);
-  }, [slots]);
-
-  const saveEditing = useCallback(() => {
-    setSlots(draftSlots);
-    setEditing(false);
-  }, [draftSlots, setSlots]);
-
-  const cancelEditing = useCallback(() => {
-    setEditing(false);
-  }, []);
-
-  const draftSlotChange = useCallback(
-    (slotId: string, patch: Partial<Pick<ColorSlot, 'color' | 'label'>>) => {
-      setDraftSlots((prev) => prev.map((s) => (s.id === slotId ? { ...s, ...patch } : s)));
-    },
-    [],
-  );
-
-  const draftAddSlot = useCallback(() => {
-    setDraftSlots((prev) => [
-      ...prev,
-      {
-        id: `c${Date.now()}`,
-        color: COLOR_SLOT_CYCLE[prev.length % COLOR_SLOT_CYCLE.length],
-        label: 'Nouvelle couleur',
-      },
-    ]);
-  }, []);
-
-  const draftRemoveSlot = useCallback((slotId: string) => {
-    setDraftSlots((prev) => prev.filter((s) => s.id !== slotId));
-  }, []);
 
   const toggleSlot = useCallback((slotId: string) => {
     setActiveSlotIds((prev) => {
@@ -94,7 +54,7 @@ const RangeColoring: React.FC = () => {
     (id: number | null) => {
       setSelectedRangeId(id);
       setActiveSlotIds([]);
-      setEditing(false);
+      paletteEditor.cancelEditing();
       if (id == null) {
         searchParams.delete('range');
       } else {
@@ -102,7 +62,7 @@ const RangeColoring: React.FC = () => {
       }
       setSearchParams(searchParams);
     },
-    [searchParams, setSearchParams],
+    [searchParams, setSearchParams, paletteEditor],
   );
 
   const handleClearAll = useCallback(() => {
@@ -243,16 +203,16 @@ const RangeColoring: React.FC = () => {
                 />
               </Box>
               <ColoringPalette
-                slots={editing ? draftSlots : slots}
+                slots={paletteEditor.editing ? paletteEditor.draftSlots : slots}
                 activeSlotIds={activeSlotIds}
-                editing={editing}
+                editing={paletteEditor.editing}
                 onToggleActive={toggleSlot}
-                onSlotChange={draftSlotChange}
-                onAddSlot={draftAddSlot}
-                onRemoveSlot={draftRemoveSlot}
-                onStartEditing={startEditing}
-                onSave={saveEditing}
-                onCancelEditing={cancelEditing}
+                onSlotChange={paletteEditor.draftSlotChange}
+                onAddSlot={paletteEditor.draftAddSlot}
+                onRemoveSlot={paletteEditor.draftRemoveSlot}
+                onStartEditing={paletteEditor.startEditing}
+                onSave={paletteEditor.saveEditing}
+                onCancelEditing={paletteEditor.cancelEditing}
               />
             </Box>
           </Paper>

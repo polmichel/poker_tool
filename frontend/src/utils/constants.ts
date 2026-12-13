@@ -84,6 +84,19 @@ export const DEFAULT_COLOR_SLOTS: ColorSlot[] = [
 // Nombre maximum de couleurs actives simultanément (peintes d'un coup).
 export const MAX_ACTIVE_COLOR_SLOTS = 2;
 
+// Set de couleurs partagé par défaut, commun à toutes les ranges et aux deux
+// modules (création de range + coloriste) : une slot par action (id = clé
+// d'action, pour que la légende de la création de range puisse les éditer) +
+// les slots libres de révision du coloriste.
+export const defaultColorSlots = (): ColorSlot[] => [
+  ...Object.entries(ACTION_COLORS).map(([id, color]) => ({
+    id,
+    color,
+    label: ACTION_LABELS[id] || id,
+  })),
+  ...DEFAULT_COLOR_SLOTS.map((s) => ({ ...s })),
+];
+
 // ID sentinel de la « range vide » du module de coloriage : grille 13x13 sans
 // range enregistrée, persistée sous sa propre clé localStorage.
 export const EMPTY_RANGE_ID = 0;

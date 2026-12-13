@@ -9,6 +9,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import RangeColoring from '../RangeColoring';
+import { ColorSlotsProvider } from '../../contexts';
 import { makeRange } from '../../tests/factories';
 
 const mockUseRanges = jest.fn();
@@ -29,9 +30,11 @@ const ranges = [
 const renderPage = (route = '/coloriage') =>
   render(
     <MemoryRouter initialEntries={[route]}>
-      <Routes>
-        <Route path="/coloriage" element={<RangeColoring />} />
-      </Routes>
+      <ColorSlotsProvider>
+        <Routes>
+          <Route path="/coloriage" element={<RangeColoring />} />
+        </Routes>
+      </ColorSlotsProvider>
     </MemoryRouter>,
   );
 
@@ -61,7 +64,7 @@ describe('RangeColoring page', () => {
     expect(screen.getByTestId('legend-chip-c1').textContent).toContain('1 mains');
     // Persisté dans le localStorage pour cette range.
     const raw = localStorage.getItem('poker_tool_coloring_1_1');
-    expect(JSON.parse(raw!).cells['AA']).toEqual(['c1']);
+    expect(JSON.parse(raw!)['AA']).toEqual(['c1']);
   });
 
   it('paints with two active colors at once (max 2)', () => {
@@ -70,7 +73,7 @@ describe('RangeColoring page', () => {
     fireEvent.click(screen.getByTestId('palette-slot-c2'));
     fireEvent.mouseDown(screen.getByTestId('coloring-cell-KK'), { button: 0 });
     const raw = localStorage.getItem('poker_tool_coloring_1_1');
-    expect(JSON.parse(raw!).cells['KK']).toEqual(['c1', 'c2']);
+    expect(JSON.parse(raw!)['KK']).toEqual(['c1', 'c2']);
   });
 
   it('keeps at most 2 active slots when toggling a third one', () => {
@@ -109,8 +112,8 @@ describe('RangeColoring page', () => {
     expect(screen.getByTestId('legend-chip-c1').textContent).not.toContain('À retravailler');
     fireEvent.click(screen.getByTestId('palette-save'));
     expect(screen.getByTestId('legend-chip-c1').textContent).toContain('À retravailler');
-    const raw = localStorage.getItem('poker_tool_coloring_1_1');
-    expect(JSON.parse(raw!).slots.find((s: { id: string }) => s.id === 'c1').label).toBe(
+    const raw = localStorage.getItem('poker_tool_color_slots_1');
+    expect(JSON.parse(raw!).find((s: { id: string }) => s.id === 'c1').label).toBe(
       'À retravailler',
     );
   });
@@ -124,8 +127,8 @@ describe('RangeColoring page', () => {
     fireEvent.click(screen.getByTestId('palette-cancel'));
     expect(screen.getByTestId('legend-chip-c1').textContent).not.toContain('Brouillon');
     expect(screen.queryByTestId('palette-label-input-c1')).not.toBeInTheDocument();
-    const raw = localStorage.getItem('poker_tool_coloring_1_1');
-    expect(JSON.parse(raw!).slots.find((s: { id: string }) => s.id === 'c1').label).not.toBe(
+    const raw = localStorage.getItem('poker_tool_color_slots_1');
+    expect(JSON.parse(raw ?? '[]').find((s: { id: string }) => s.id === 'c1')?.label).not.toBe(
       'Brouillon',
     );
   });
@@ -159,11 +162,24 @@ describe('RangeColoring page', () => {
     fireEvent.click(screen.getByTestId('palette-slot-c2'));
     fireEvent.mouseDown(screen.getByTestId('coloring-cell-KK'), { button: 0 });
     const raw = localStorage.getItem('poker_tool_coloring_1_0');
-    expect(JSON.parse(raw!).cells['KK']).toEqual(['c1', 'c2']);
+    expect(JSON.parse(raw!)['KK']).toEqual(['c1', 'c2']);
     // Rendu en deux moitiés : dégradé à bandes égales.
     expect(screen.getByTestId('coloring-cell-KK').style.backgroundImage).toContain(
       'linear-gradient',
     );
+  });
+
+  it('shares the color set across all ranges (edit on one range, visible on another)', () => {
+    renderPage('/coloriage?range=1');
+    fireEvent.click(screen.getByTestId('palette-edit-toggle'));
+    fireEvent.change(screen.getByTestId('palette-label-input-c1'), {
+      target: { value: 'Partagé' },
+    });
+    fireEvent.click(screen.getByTestId('palette-save'));
+    expect(screen.getByTestId('legend-chip-c1').textContent).toContain('Partagé');
+    // Le set est persisté une seule fois, globalement, pas par range.
+    const raw = localStorage.getItem('poker_tool_color_slots_1');
+    expect(JSON.parse(raw!).find((s: { id: string }) => s.id === 'c1').label).toBe('Partagé');
   });
 
   it('shows an error state when ranges fail to load', () => {

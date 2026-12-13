@@ -1,7 +1,8 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Box, Paper, MenuItem, Menu } from '@mui/material';
 import { RangeGridCell, ActionType } from '../types';
-import { ACTION_COLORS, ACTION_LABELS, RANKS } from '../utils/constants';
+import { useColorSlots } from '../contexts';
+import { ACTION_LABELS, RANKS } from '../utils/constants';
 
 interface RangeGridProps {
   grid: RangeGridCell[][];
@@ -65,6 +66,10 @@ const RangeGrid: React.FC<RangeGridProps> = ({
     hand: string;
     currentAction: ActionType;
   } | null>(null);
+
+  // Couleurs et libellés des actions issus du set de couleurs partagé
+  // (éditable, commun à la création de range et au coloriste).
+  const { actionColor, actionLabel } = useColorSlots();
 
   // Mode peinture : true tant que le bouton de la souris est enfoncé sur la grille.
   const [isPainting, setIsPainting] = useState(false);
@@ -230,7 +235,7 @@ const RangeGrid: React.FC<RangeGridProps> = ({
               <Box key={rowIndex} sx={{ display: 'flex' }}>
                 {row.map((cell) => {
                   // Déterminer la couleur du texte en fonction de la couleur de fond
-                  const bgColor = cell.color || ACTION_COLORS['undefined'];
+                  const bgColor = actionColor((cell.action as ActionType) || 'undefined');
                   const textColor = getTextColor(bgColor);
                   // Per-cell comparison border (training feedback). Takes
                   // precedence over the default editable border so wrong cells
@@ -336,12 +341,12 @@ const RangeGrid: React.FC<RangeGridProps> = ({
                   sx={{
                     width: 12,
                     height: 12,
-                    backgroundColor: ACTION_COLORS[action as ActionType] || '#607D8B',
+                    backgroundColor: actionColor(action as ActionType),
                     mr: 1,
                     borderRadius: '2px',
                   }}
                 />
-                {label}
+                {actionLabel(action as ActionType)}
               </MenuItem>
             ))}
           </Menu>
@@ -361,7 +366,7 @@ const RangeGrid: React.FC<RangeGridProps> = ({
         >
           {LEGEND_ACTIONS.map((action) => {
             const isSelected = selectedAction === action;
-            const color = ACTION_COLORS[action] || '#607D8B';
+            const color = actionColor(action);
             return (
               <Box
                 key={action}
@@ -391,7 +396,7 @@ const RangeGrid: React.FC<RangeGridProps> = ({
                   }}
                 />
                 <Box component="span" sx={{ fontSize: 12, color: 'text.primary' }}>
-                  {ACTION_LABELS[action] || action}
+                  {actionLabel(action)}
                 </Box>
               </Box>
             );
