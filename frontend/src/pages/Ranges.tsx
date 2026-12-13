@@ -31,6 +31,11 @@ import {
   DragHandle as DragHandleIcon,
   ArrowUpward as ArrowUpwardIcon,
   ArrowDownward as ArrowDownwardIcon,
+  ExpandMore as ExpandMoreIcon,
+  ChevronRight as ChevronRightIcon,
+  ViewSidebar as ViewSidebarIcon,
+  UnfoldLess as UnfoldLessIcon,
+  UnfoldMore as UnfoldMoreIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router';
 import { RangeForm, RangeGrid, ImportExportDialog } from '../components';
@@ -82,7 +87,13 @@ const Ranges: React.FC = () => {
   const [filterType, setFilterType] = useState<RangeType | 'all'>('all');
   const [sortBy, setSortBy] = useState<RangeSortKey>('name');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
-  const [panelSizes] = useState({ left: 250, middle: 350, right: 500 });
+
+  // Affichage épuré : barre d'outils et panneau dossiers repliables, nœuds de
+  // l'arbre de dossiers repliables individuellement.
+  const [toolbarCollapsed, setToolbarCollapsed] = useState<boolean>(false);
+  const [foldersPanelVisible, setFoldersPanelVisible] = useState<boolean>(true);
+  const [collapsedFolderIds, setCollapsedFolderIds] = useState<Set<string>>(new Set());
+  const [panelSizes] = useState({ left: 260, middle: 380, right: 500 });
   const [ghostRange, setGhostRange] = useState<{ id: number; x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -481,17 +492,30 @@ const Ranges: React.FC = () => {
     setOpenFormDialog(true);
   }, []);
 
+  // Replie/déplie un nœud de l'arbre de dossiers.
+  const toggleFolderCollapse = useCallback((folderId: string) => {
+    setCollapsedFolderIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(folderId)) next.delete(folderId);
+      else next.add(folderId);
+      return next;
+    });
+  }, []);
+
   // Rendu d'un dossier dans l'arbre. Cible de drop pour le drag-and-drop des
   // ranges : on met en surbrillance le dossier survolé pendant le drag.
+  // Les dossiers ayant des enfants peuvent être repliés via un chevron.
   const renderFolder = (folder: Folder, depth = 0) => {
     const isDropTarget = draggingRangeId !== null && dragOverFolderId === folder.id;
+    const hasChildren = folder.children.length > 0;
+    const isCollapsed = collapsedFolderIds.has(folder.id);
     return (
       <Box key={folder.id} sx={{ pl: depth * 2 }}>
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
-            gap: 1,
+            gap: 0.5,
             p: 1,
             borderRadius: 1,
             cursor: 'pointer',
@@ -512,15 +536,36 @@ const Ranges: React.FC = () => {
           onDragLeave={() => handleFolderDragLeave(folder.id)}
           onDrop={(e) => handleFolderDrop(e, folder.id)}
         >
+          {hasChildren ? (
+            <IconButton
+              size="small"
+              data-testid={`collapse-folder-${folder.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleFolderCollapse(folder.id);
+              }}
+              sx={{ p: 0.25 }}
+            >
+              {isCollapsed ? (
+                <ChevronRightIcon fontSize="small" />
+              ) : (
+                <ExpandMoreIcon fontSize="small" />
+              )}
+            </IconButton>
+          ) : (
+            <Box sx={{ width: 28 }} />
+          )}
           <FolderIcon fontSize="small" />
-          <Typography variant="body2">{folder.name}</Typography>
+          <Typography variant="body2" noWrap>
+            {folder.name}
+          </Typography>
           {folder.rangeIds.length > 0 && (
             <Typography variant="caption" color="text.disabled" sx={{ ml: 'auto' }}>
               {folder.rangeIds.length}
             </Typography>
           )}
         </Box>
-        {folder.children.map((child) => renderFolder(child, depth + 1))}
+        {!isCollapsed && folder.children.map((child) => renderFolder(child, depth + 1))}
       </Box>
     );
   };
@@ -536,17 +581,17 @@ const Ranges: React.FC = () => {
         borderRight: `1px solid ${THEME_COLORS.border}`,
       }}
     >
-      <Box sx={{ p: 1, pb: 0 }}>
+      <Box sx={{ p: 2, pb: 1 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
           Dossiers
         </Typography>
       </Box>
 
-      <Box sx={{ flex: 1, overflow: 'auto', p: 1 }}>
+      <Box sx={{ flex: 1, overflow: 'auto', p: 1.5 }}>
         {folders.filter((f) => f.parentId === null).map((folder) => renderFolder(folder))}
       </Box>
 
-      <Box sx={{ p: 1, pt: 0 }}>
+      <Box sx={{ p: 1.5, pt: 1 }}>
         <Button
           fullWidth
           variant="outlined"
@@ -571,130 +616,13 @@ const Ranges: React.FC = () => {
         borderRight: `1px solid ${THEME_COLORS.border}`,
       }}
     >
-      <Box sx={{ p: 1, pb: 0 }}>
+      <Box sx={{ p: 2, pb: 1 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
           Ranges ({filteredRanges.length})
         </Typography>
       </Box>
 
-      <Box sx={{ p: 1, pb: 0 }}>
-        <Paper
-          component="input"
-          sx={{
-            p: '8px 12px',
-            width: '100%',
-            backgroundColor: THEME_COLORS.paper,
-            border: `1px solid ${THEME_COLORS.border}`,
-            borderRadius: 1,
-          }}
-          placeholder="Rechercher une range..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-      </Box>
-
-      {/* Barre de filtres : portée (dossier courant / toutes les ranges),
-          position, stack effectif, type de range, et tri */}
-      <Box sx={{ p: 1, pb: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <ToggleButtonGroup
-          exclusive
-          size="small"
-          value={filterScope}
-          onChange={(_e, value) => value && setFilterScope(value)}
-          data-testid="filter-scope-toggle"
-          sx={{ alignSelf: 'flex-start' }}
-        >
-          <ToggleButton value="folder" data-testid="filter-scope-folder" sx={{ px: 1 }}>
-            Dossier courant
-          </ToggleButton>
-          <ToggleButton value="all" data-testid="filter-scope-all" sx={{ px: 1 }}>
-            Overall
-          </ToggleButton>
-        </ToggleButtonGroup>
-
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
-            <Select
-              value={filterPosition}
-              onChange={(e) => setFilterPosition(e.target.value as Position | 'all')}
-              data-testid="filter-position-select"
-              displayEmpty
-            >
-              <MenuItem value="all">Toutes positions</MenuItem>
-              {POSITIONS.map((pos) => (
-                <MenuItem key={pos.value} value={pos.value}>
-                  {pos.label}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
-          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
-            <Select
-              value={filterStack}
-              onChange={(e) => {
-                const v = e.target.value;
-                setFilterStack(v === 'all' ? 'all' : Number(v));
-              }}
-              data-testid="filter-stack-select"
-              displayEmpty
-            >
-              <MenuItem value="all">Tous stacks</MenuItem>
-              {EFFECTIVE_STACK_VALUES.map((value) => (
-                <MenuItem key={value} value={value}>
-                  {value} BB
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </Box>
-
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
-            <Select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value as RangeType | 'all')}
-              data-testid="filter-type-select"
-              displayEmpty
-            >
-              <MenuItem value="all">Tous types</MenuItem>
-              {RANGE_TYPES.map((type) => (
-                <MenuItem key={type.value} value={type.value}>
-                  {type.label}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
-          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
-            <Select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as RangeSortKey)}
-              data-testid="sort-select"
-            >
-              <MenuItem value="name">Tri : Nom</MenuItem>
-              <MenuItem value="position">Tri : Position</MenuItem>
-              <MenuItem value="stack">Tri : Stack</MenuItem>
-              <MenuItem value="hands">Tri : Nb mains</MenuItem>
-            </Select>
-          </FormControl>
-
-          <IconButton
-            size="small"
-            onClick={() => setSortAsc((prev) => !prev)}
-            data-testid="sort-direction-button"
-            sx={{ border: `1px solid ${THEME_COLORS.border}`, borderRadius: 1 }}
-          >
-            {sortAsc ? (
-              <ArrowUpwardIcon fontSize="small" />
-            ) : (
-              <ArrowDownwardIcon fontSize="small" />
-            )}
-          </IconButton>
-        </Box>
-      </Box>
-
-      <Box sx={{ flex: 1, overflow: 'auto', p: 1 }}>
+      <Box sx={{ flex: 1, overflow: 'auto', p: 2, pt: 1 }}>
         {filteredRanges.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', p: 2 }}>
             Aucune range trouvée
@@ -708,10 +636,10 @@ const Ranges: React.FC = () => {
               onDrag={handleRangeDrag}
               onDragEnd={handleRangeDragEnd}
               sx={{
-                p: 1.5,
-                mb: 1,
+                p: 2,
+                mb: 1.5,
                 border: `1px solid ${THEME_COLORS.border}`,
-                borderRadius: 1,
+                borderRadius: 2,
                 cursor: draggingRangeId === range.id ? 'grabbing' : 'grab',
                 opacity: draggingRangeId === range.id ? 0.5 : 1,
                 backgroundColor:
@@ -896,6 +824,141 @@ const Ranges: React.FC = () => {
     );
   };
 
+  // Barre de filtres en haut de page, sur toute la largeur : recherche texte,
+  // filtre par position (chips, comme des onglets), stack, type de range,
+  // portée (dossier courant / overall) et tri. Appelée comme une fonction pour
+  // garder un DOM stable, comme les panneaux.
+  const FilterBar = () => (
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 1.5,
+        px: 2,
+        py: 1.25,
+        backgroundColor: THEME_COLORS.paperElevated,
+        borderBottom: `1px solid ${THEME_COLORS.border}`,
+      }}
+    >
+      <Paper
+        component="input"
+        sx={{
+          p: '8px 12px',
+          width: 220,
+          flexShrink: 0,
+          backgroundColor: THEME_COLORS.paper,
+          border: `1px solid ${THEME_COLORS.border}`,
+          borderRadius: 1,
+        }}
+        placeholder="Rechercher une range..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+      />
+
+      {/* Filtre par position sous forme de chips (style onglets) */}
+      <Box
+        data-testid="filter-position-select"
+        sx={{ display: 'flex', gap: 0.5, flex: 1, minWidth: 200, overflowX: 'auto' }}
+      >
+        <Chip
+          label="Toutes"
+          size="small"
+          clickable
+          data-testid="filter-position-all"
+          variant={filterPosition === 'all' ? 'filled' : 'outlined'}
+          color={filterPosition === 'all' ? 'primary' : 'default'}
+          onClick={() => setFilterPosition('all')}
+        />
+        {POSITIONS.map((pos) => (
+          <Chip
+            key={pos.value}
+            label={pos.label}
+            size="small"
+            clickable
+            data-testid={`filter-position-${pos.value}`}
+            variant={filterPosition === pos.value ? 'filled' : 'outlined'}
+            color={filterPosition === pos.value ? 'primary' : 'default'}
+            onClick={() => setFilterPosition(pos.value as Position)}
+          />
+        ))}
+      </Box>
+
+      <FormControl size="small" sx={{ minWidth: 110 }}>
+        <Select
+          value={filterStack}
+          onChange={(e) => {
+            const v = e.target.value;
+            setFilterStack(v === 'all' ? 'all' : Number(v));
+          }}
+          data-testid="filter-stack-select"
+          displayEmpty
+        >
+          <MenuItem value="all">Tous stacks</MenuItem>
+          {EFFECTIVE_STACK_VALUES.map((value) => (
+            <MenuItem key={value} value={value}>
+              {value} BB
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+
+      <FormControl size="small" sx={{ minWidth: 110 }}>
+        <Select
+          value={filterType}
+          onChange={(e) => setFilterType(e.target.value as RangeType | 'all')}
+          data-testid="filter-type-select"
+          displayEmpty
+        >
+          <MenuItem value="all">Tous types</MenuItem>
+          {RANGE_TYPES.map((type) => (
+            <MenuItem key={type.value} value={type.value}>
+              {type.label}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+
+      {/* Portée des filtres : dossier courant ou toutes les ranges (overall) */}
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        value={filterScope}
+        onChange={(_e, value) => value && setFilterScope(value)}
+        data-testid="filter-scope-toggle"
+      >
+        <ToggleButton value="folder" data-testid="filter-scope-folder" sx={{ px: 1 }}>
+          Dossier courant
+        </ToggleButton>
+        <ToggleButton value="all" data-testid="filter-scope-all" sx={{ px: 1 }}>
+          Overall
+        </ToggleButton>
+      </ToggleButtonGroup>
+
+      <FormControl size="small" sx={{ minWidth: 130 }}>
+        <Select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as RangeSortKey)}
+          data-testid="sort-select"
+        >
+          <MenuItem value="name">Tri : Nom</MenuItem>
+          <MenuItem value="position">Tri : Position</MenuItem>
+          <MenuItem value="stack">Tri : Stack</MenuItem>
+          <MenuItem value="hands">Tri : Nb mains</MenuItem>
+        </Select>
+      </FormControl>
+
+      <IconButton
+        size="small"
+        onClick={() => setSortAsc((prev) => !prev)}
+        data-testid="sort-direction-button"
+        sx={{ border: `1px solid ${THEME_COLORS.border}`, borderRadius: 1 }}
+      >
+        {sortAsc ? <ArrowUpwardIcon fontSize="small" /> : <ArrowDownwardIcon fontSize="small" />}
+      </IconButton>
+    </Box>
+  );
+
   if (loading) {
     return (
       <Box sx={{ p: 3 }}>
@@ -914,58 +977,106 @@ const Ranges: React.FC = () => {
 
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      {/* Barre d'outils */}
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          p: 1,
-          gap: 1,
-          backgroundColor: THEME_COLORS.paperElevated,
-          borderBottom: `1px solid ${THEME_COLORS.border}`,
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+      {/* Barre d'outils (repliable en une fine bande via le bouton déplier/replier) */}
+      {toolbarCollapsed ? (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            px: 2,
+            py: 0.5,
+            backgroundColor: THEME_COLORS.paperElevated,
+            borderBottom: `1px solid ${THEME_COLORS.border}`,
+          }}
+        >
+          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
             Gestion des Ranges
           </Typography>
-          <Tooltip title="Actualiser">
-            <IconButton size="small" onClick={() => fetchRanges()} disabled={loading}>
-              <RefreshIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Importer/Exporter">
-            <Button
-              variant="outlined"
-              startIcon={<ImportExportIcon />}
-              onClick={() => handleOpenImportExport()}
+          <Tooltip title="Déplier la barre d'outils">
+            <IconButton
               size="small"
-              color="inherit"
+              data-testid="toggle-toolbar"
+              onClick={() => setToolbarCollapsed(false)}
             >
-              Importer/Exporter
-            </Button>
+              <UnfoldMoreIcon fontSize="small" />
+            </IconButton>
           </Tooltip>
         </Box>
+      ) : (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            p: 1,
+            gap: 1,
+            backgroundColor: THEME_COLORS.paperElevated,
+            borderBottom: `1px solid ${THEME_COLORS.border}`,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+              Gestion des Ranges
+            </Typography>
+            <Tooltip title="Actualiser">
+              <IconButton size="small" onClick={() => fetchRanges()} disabled={loading}>
+                <RefreshIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Importer/Exporter">
+              <Button
+                variant="outlined"
+                startIcon={<ImportExportIcon />}
+                onClick={() => handleOpenImportExport()}
+                size="small"
+                color="inherit"
+              >
+                Importer/Exporter
+              </Button>
+            </Tooltip>
+          </Box>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Tooltip title="Mode Focus (Ctrl+M)">
-            <IconButton size="small" onClick={() => setFocusMode(true)}>
-              <FullscreenIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Paramètres">
-            <IconButton size="small">
-              <SettingsIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Menu">
-            <IconButton size="small">
-              <MoreVertIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Tooltip title={foldersPanelVisible ? 'Masquer les dossiers' : 'Afficher les dossiers'}>
+              <IconButton
+                size="small"
+                data-testid="toggle-folders-panel"
+                onClick={() => setFoldersPanelVisible((prev) => !prev)}
+              >
+                <ViewSidebarIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Mode Focus (Ctrl+M)">
+              <IconButton size="small" onClick={() => setFocusMode(true)}>
+                <FullscreenIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Paramètres">
+              <IconButton size="small">
+                <SettingsIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Menu">
+              <IconButton size="small">
+                <MoreVertIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Replier la barre d'outils">
+              <IconButton
+                size="small"
+                data-testid="toggle-toolbar"
+                onClick={() => setToolbarCollapsed(true)}
+              >
+                <UnfoldLessIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </Box>
         </Box>
-      </Box>
+      )}
+
+      {/* Barre de filtres en haut, sur toute la largeur */}
+      {FilterBar()}
 
       {/* Contenu principal */}
       <Box sx={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
@@ -1008,28 +1119,31 @@ const Ranges: React.FC = () => {
             document.body,
           )}
 
-        <Box
-          sx={{
-            flex: `0 0 ${panelSizes.left}px`,
-            minWidth: 200,
-            height: '100%',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Appelés comme des fonctions (et non <LeftPanel />) : définis inline,
-              ils auraient une identité différente à chaque render et React
-              remplacerait tout leur sous-DOM — y compris la carte source du drag,
-              ce qui annule le drag natif dans les vrais navigateurs. */}
-          {LeftPanel()}
-        </Box>
+        {foldersPanelVisible && (
+          <Box
+            sx={{
+              flex: `0 0 ${panelSizes.left}px`,
+              minWidth: 200,
+              height: '100%',
+              overflow: 'hidden',
+              transition: 'flex 0.2s ease',
+            }}
+          >
+            {/* Appelés comme des fonctions (et non <LeftPanel />) : définis inline,
+                ils auraient une identité différente à chaque render et React
+                remplacerait tout leur sous-DOM — y compris la carte source du drag,
+                ce qui annule le drag natif dans les vrais navigateurs. */}
+            {LeftPanel()}
+          </Box>
+        )}
 
         <Box
           sx={{
             flex: `0 0 ${panelSizes.middle}px`,
-            minWidth: 250,
+            minWidth: 280,
             height: '100%',
             overflow: 'hidden',
-            borderLeft: `1px solid ${THEME_COLORS.border}`,
+            borderLeft: foldersPanelVisible ? `1px solid ${THEME_COLORS.border}` : 'none',
             borderRight: `1px solid ${THEME_COLORS.border}`,
           }}
         >
