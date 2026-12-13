@@ -608,7 +608,7 @@ const Ranges: React.FC = () => {
             Dossier courant
           </ToggleButton>
           <ToggleButton value="all" data-testid="filter-scope-all" sx={{ px: 1 }}>
-            Toutes les ranges
+            Overall
           </ToggleButton>
         </ToggleButtonGroup>
 
