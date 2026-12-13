@@ -11,9 +11,9 @@ import {
 import { useParams, useNavigate } from 'react-router';
 import { RangeGrid, RangeStats } from '../components';
 import { useRanges } from '../hooks';
+import { useColorSlots } from '../contexts';
 import { Range, ActionType } from '../types';
 import { generateRangeGrid } from '../utils/helpers';
-import { ACTION_COLORS, ACTION_LABELS } from '../utils/constants';
 
 const RangeView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -21,6 +21,7 @@ const RangeView: React.FC = () => {
   // autoFetch=false : voir RangeEditor. On ne charge que la range ciblée.
   const { loading, error, selectedRange, fetchRange, deleteRange } = useRanges(undefined, false);
 
+  const { actionColor, actionLabel } = useColorSlots();
   const [range, setRange] = useState<Range | null>(null);
   const [fetchAttempted, setFetchAttempted] = useState<boolean>(false);
 
@@ -247,10 +248,10 @@ const RangeView: React.FC = () => {
           {Object.entries(actionCounts).map(([action, count]) => (
             <Chip
               key={action}
-              label={`${ACTION_LABELS[action as ActionType] || action}: ${count}`}
+              label={`${actionLabel(action as ActionType)}: ${count}`}
               size="small"
               sx={{
-                backgroundColor: ACTION_COLORS[action as ActionType] || 'grey.500',
+                backgroundColor: actionColor(action as ActionType),
                 color:
                   action === 'open' ||
                   action === 'raise' ||

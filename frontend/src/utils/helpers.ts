@@ -1,6 +1,6 @@
 // Fonctions utilitaires pour l'application
 
-import { ActionType, RangeGridCell, Rank, Hand } from '../types';
+import { ActionType, ColorSlot, RangeGridCell, Rank, Hand } from '../types';
 import { RANKS, ACTION_COLORS, ACTION_LABELS } from './constants';
 
 // Générer une grille 13x13 pour une range donnée
@@ -137,14 +137,17 @@ export function getHandFullName(handStr: string): string {
   return handStr;
 }
 
-// Obtenir la couleur de fond en fonction de l'action
-export function getActionColor(action: ActionType): string {
-  return ACTION_COLORS[action] || '#FFFFFF';
+// Obtenir la couleur de fond en fonction de l'action. Si des slots de
+// couleur partagés sont fournis et contiennent une slot pour cette action
+// (id = clé d'action), sa couleur (éditable) a priorité sur la constante.
+export function getActionColor(action: ActionType, slots?: ColorSlot[]): string {
+  return slots?.find((s) => s.id === action)?.color || ACTION_COLORS[action] || '#FFFFFF';
 }
 
-// Obtenir le label de l'action en français (délègue à ACTION_LABELS)
-export function getActionLabel(action: ActionType): string {
-  return ACTION_LABELS[action] || action;
+// Obtenir le label de l'action en français. Même priorité : le libellé du
+// slot partagé (éditable) s'il existe, sinon ACTION_LABELS.
+export function getActionLabel(action: ActionType, slots?: ColorSlot[]): string {
+  return slots?.find((s) => s.id === action)?.label || ACTION_LABELS[action] || action;
 }
 
 // Vérifier si une main est une paire

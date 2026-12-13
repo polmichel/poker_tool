@@ -24,7 +24,8 @@ import {
   Visibility as VisibilityIcon,
 } from '@mui/icons-material';
 import { Range, RangeType, Position, ActionType } from '../types';
-import { RANGE_TYPES, POSITIONS, ACTION_LABELS, ACTION_COLORS } from '../utils/constants';
+import { useColorSlots } from '../contexts';
+import { RANGE_TYPES, POSITIONS } from '../utils/constants';
 
 interface RangeListProps {
   ranges: Range[];
@@ -46,6 +47,8 @@ const RangeList: React.FC<RangeListProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [selectedRangeForMenu, setSelectedRangeForMenu] = useState<Range | null>(null);
+
+  const { actionColor, actionLabel } = useColorSlots();
 
   const handleMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, range: Range) => {
     setAnchorEl(event.currentTarget);
@@ -229,24 +232,16 @@ const RangeList: React.FC<RangeListProps> = ({
                           size="small"
                           sx={{
                             backgroundColor:
-                              action === 'undefined'
+                              action === 'undefined' ||
+                              actionLabel(action as ActionType) === 'Non défini'
                                 ? 'grey.500'
-                                : ACTION_LABELS[action as keyof typeof ACTION_LABELS]
-                                  ? ACTION_LABELS[action as keyof typeof ACTION_LABELS] ===
-                                    'Non défini'
-                                    ? 'grey.500'
-                                    : 'transparent'
-                                  : 'transparent',
+                                : 'transparent',
                             color:
-                              action === 'undefined'
+                              action === 'undefined' ||
+                              actionLabel(action as ActionType) === 'Non défini'
                                 ? 'white'
-                                : ACTION_LABELS[action as keyof typeof ACTION_LABELS]
-                                  ? ACTION_LABELS[action as keyof typeof ACTION_LABELS] ===
-                                    'Non défini'
-                                    ? 'white'
-                                    : ACTION_COLORS[action as ActionType]
-                                  : ACTION_COLORS[action as ActionType],
-                            borderColor: ACTION_COLORS[action as ActionType],
+                                : actionColor(action as ActionType),
+                            borderColor: actionColor(action as ActionType),
                           }}
                         />
                       ))}

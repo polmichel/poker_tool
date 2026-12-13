@@ -4,7 +4,7 @@ import { CheckCircle, Cancel } from '@mui/icons-material';
 import RangeGrid from './RangeGrid';
 import { TrainingQuestion as TrainingQuestionType, ActionType, RangeGridCell } from '../types';
 import { generateRangeGrid, gridToHands } from '../utils/helpers';
-import { ACTION_COLORS } from '../utils/constants';
+import { useColorSlots } from '../contexts';
 
 interface TrainingGridQuestionProps {
   question: TrainingQuestionType;
@@ -67,6 +67,8 @@ const TrainingGridQuestion: React.FC<TrainingGridQuestionProps> = ({
     [feedback, question.correct_answer],
   );
 
+  const { actionColor } = useColorSlots();
+
   const handleCellClick = useCallback(
     (hand: string, _currentAction: ActionType) => {
       if (feedback) return; // Locked after validation
@@ -77,14 +79,14 @@ const TrainingGridQuestion: React.FC<TrainingGridQuestionProps> = ({
               ? {
                   ...cell,
                   action: selectedAction,
-                  color: ACTION_COLORS[selectedAction] || '#FFFFFF',
+                  color: actionColor(selectedAction),
                 }
               : cell,
           ),
         ),
       );
     },
-    [feedback, selectedAction],
+    [feedback, selectedAction, actionColor],
   );
 
   const handleActionSelect = useCallback((action: ActionType) => {

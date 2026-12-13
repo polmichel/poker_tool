@@ -14,7 +14,8 @@ import {
 } from '@mui/material';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
 import { Range, ActionType } from '../types';
-import { ACTION_COLORS, ACTION_LABELS } from '../utils/constants';
+import { useColorSlots } from '../contexts';
+import { ACTION_COLORS } from '../utils/constants';
 import { calculateRangeStats } from '../utils/helpers';
 
 interface RangeStatsProps {
@@ -22,19 +23,23 @@ interface RangeStatsProps {
 }
 
 const RangeStats: React.FC<RangeStatsProps> = ({ range }) => {
+  const { slots, actionColor, actionLabel } = useColorSlots();
   const stats = calculateRangeStats(range.hands);
 
   // Préparer les données pour le graphique
   const pieData = Object.entries(stats.byAction)
     .filter(([action]) => action !== 'undefined')
     .map(([action, count]) => ({
-      name: ACTION_LABELS[action as ActionType] || action,
+      name: actionLabel(action as ActionType),
       value: count,
       action,
     }));
 
   // Couleurs pour le graphique
-  const COLORS = Object.values(ACTION_COLORS).filter((color) => color !== '#FFFFFF');
+  const COLORS =
+    slots.length > 0
+      ? slots.map((s) => s.color)
+      : Object.values(ACTION_COLORS).filter((color) => color !== '#FFFFFF');
 
   return (
     <Paper sx={{ p: 2 }}>
@@ -115,11 +120,11 @@ const RangeStats: React.FC<RangeStatsProps> = ({ range }) => {
                         sx={{
                           width: 12,
                           height: 12,
-                          backgroundColor: ACTION_COLORS[action as ActionType],
+                          backgroundColor: actionColor(action as ActionType),
                           borderRadius: '2px',
                         }}
                       />
-                      {ACTION_LABELS[action as ActionType] || action}
+                      {actionLabel(action as ActionType)}
                     </Box>
                   </TableCell>
                   <TableCell align="right">{count}</TableCell>

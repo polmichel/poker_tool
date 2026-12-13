@@ -8,11 +8,12 @@ import {
   ContentCopy as ContentCopyIcon,
 } from '@mui/icons-material';
 import { useParams, useNavigate } from 'react-router';
-import { RangeGrid, RangeStats } from '../components';
-import { useRanges, useHistory } from '../hooks';
+import { RangeGrid, RangeStats, ColoringPalette } from '../components';
+import { useRanges, useHistory, useColorSlotsEditor } from '../hooks';
+import { useColorSlots } from '../contexts';
 import { Range, ActionType, RangeGridCell } from '../types';
 import { generateRangeGrid, gridToHands } from '../utils/helpers';
-import { ACTION_COLORS, ACTION_LABELS } from '../utils/constants';
+import { ACTION_LABELS } from '../utils/constants';
 
 const RangeEditor: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +41,10 @@ const RangeEditor: React.FC = () => {
   // Action actuellement sélectionnée dans la légende, appliquée au clic/glissé
   // sur la grille. Par défaut 'open'.
   const [selectedAction, setSelectedAction] = useState<ActionType>('open');
+  // Set de couleurs partagé (création de range + coloriste) : les actions
+  // correspondent aux slots dont l'id est la clé d'action.
+  const { slots, actionColor, actionLabel } = useColorSlots();
+  const paletteEditor = useColorSlotsEditor();
 
   // Charger la range au montage
   useEffect(() => {
@@ -71,8 +76,7 @@ const RangeEditor: React.FC = () => {
           if (newGrid[i][j].hand === hand) {
             const newAction = selectedAction;
             newGrid[i][j].action = newAction;
-            // ✅ FIX: Mettre à jour la couleur avec ACTION_COLORS
-            newGrid[i][j].color = ACTION_COLORS[newAction] || '#FFFFFF';
+            newGrid[i][j].color = actionColor(newAction);
             found = true;
             break;
           }
@@ -83,8 +87,15 @@ const RangeEditor: React.FC = () => {
         pushHistory(newGrid);
       }
     },
-    [grid, selectedAction, pushHistory],
+    [grid, selectedAction, pushHistory, actionColor],
   );
+
+  // Sélectionner une action en cliquant sur sa couleur dans la palette partagée.
+  const handleToggleSlot = useCallback((slotId: string) => {
+    if (slotId in ACTION_LABELS) {
+      setSelectedAction(slotId as ActionType);
+    }
+  }, []);
 
   // Sauvegarder la range
   const handleSave = useCallback(async () => {
@@ -249,10 +260,10 @@ const RangeEditor: React.FC = () => {
         {Object.entries(actionCounts).map(([action, count]) => (
           <Chip
             key={action}
-            label={`${ACTION_LABELS[action] || action}: ${count}`}
+            label={`${actionLabel(action as ActionType)}: ${count}`}
             size="small"
             sx={{
-              backgroundColor: ACTION_COLORS[action as ActionType] || 'grey.500',
+              backgroundColor: actionColor(action as ActionType),
               color:
                 action === 'open' || action === 'raise' || action === 'all_in' ? 'white' : 'black',
             }}
@@ -275,6 +286,26 @@ const RangeEditor: React.FC = () => {
             onActionSelect={setSelectedAction}
           />
         </Box>
+      </Paper>
+
+      {/* Palette de couleurs partagée (identique au coloriste, commune à toutes les ranges) */}
+      <Paper sx={{ p: 2, mb: 3 }}>
+        <Typography variant="subtitle1" gutterBottom>
+          Palette de couleurs (partagée entre toutes les ranges)
+        </Typography>
+        <ColoringPalette
+          slots={paletteEditor.editing ? paletteEditor.draftSlots : slots}
+          activeSlotIds={selectedAction ? [selectedAction] : []}
+          maxActive={1}
+          editing={paletteEditor.editing}
+          onToggleActive={handleToggleSlot}
+          onSlotChange={paletteEditor.draftSlotChange}
+          onAddSlot={paletteEditor.draftAddSlot}
+          onRemoveSlot={paletteEditor.draftRemoveSlot}
+          onStartEditing={paletteEditor.startEditing}
+          onSave={paletteEditor.saveEditing}
+          onCancelEditing={paletteEditor.cancelEditing}
+        />
       </Paper>
 
       {/* Statistiques détaillées */}
