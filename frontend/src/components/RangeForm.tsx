@@ -180,7 +180,11 @@ const RangeForm: React.FC<RangeFormProps> = ({
               onChange={(e) => setEffectiveStackBB(e.target.value as number | '')}
               label="Stack Effectif (BB)"
               data-testid="range-stack-select"
+              displayEmpty
             >
+              <MenuItem value="">
+                <em>Non défini</em>
+              </MenuItem>
               {EFFECTIVE_STACK_VALUES.map((value) => (
                 <MenuItem key={value} value={value}>
                   {value} BB

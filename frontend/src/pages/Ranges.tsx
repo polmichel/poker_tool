@@ -11,6 +11,11 @@ import {
   IconButton,
   Tooltip,
   Chip,
+  Select,
+  MenuItem,
+  FormControl,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -24,14 +29,17 @@ import {
   MoreVert as MoreVertIcon,
   Fullscreen as FullscreenIcon,
   DragHandle as DragHandleIcon,
+  ArrowUpward as ArrowUpwardIcon,
+  ArrowDownward as ArrowDownwardIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router';
 import { RangeForm, RangeGrid, ImportExportDialog } from '../components';
 import { useRanges, useRangeFolders } from '../hooks';
 import type { Folder as FolderType } from '../hooks';
-import { Range } from '../types';
+import { Position, Range, RangeType } from '../types';
 import { generateRangeGrid } from '../utils/helpers';
-import { THEME_COLORS } from '../utils/constants';
+import { filterRanges, sortRanges, RangeSortKey } from '../utils/rangeFilters';
+import { EFFECTIVE_STACK_VALUES, POSITIONS, RANGE_TYPES, THEME_COLORS } from '../utils/constants';
 import { useFocusMode } from '../contexts/FocusModeContext';
 
 // Types pour la gestion des dossiers (issus du hook de persistance)
@@ -65,6 +73,15 @@ const Ranges: React.FC = () => {
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [selectedRangeId, setSelectedRangeId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Filtres et tri de la liste : recherche texte + critères position / stack /
+  // type, appliqués soit au dossier courant, soit à toutes les ranges (overall).
+  const [filterScope, setFilterScope] = useState<'folder' | 'all'>('folder');
+  const [filterPosition, setFilterPosition] = useState<Position | 'all'>('all');
+  const [filterStack, setFilterStack] = useState<number | 'all'>('all');
+  const [filterType, setFilterType] = useState<RangeType | 'all'>('all');
+  const [sortBy, setSortBy] = useState<RangeSortKey>('name');
+  const [sortAsc, setSortAsc] = useState<boolean>(true);
   const [panelSizes] = useState({ left: 250, middle: 350, right: 500 });
   const [ghostRange, setGhostRange] = useState<{ id: number; x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -172,18 +189,22 @@ const Ranges: React.FC = () => {
     return backendRanges.find((r) => r.id === selectedRangeId) || null;
   }, [backendRanges, selectedRangeId]);
 
-  // Filtrer les ranges
+  // Ranges de base selon la portée du filtre : dossier courant ou toutes les ranges
+  const baseRanges = useMemo(
+    () => (filterScope === 'folder' ? rangesInSelectedFolder : backendRanges),
+    [filterScope, rangesInSelectedFolder, backendRanges],
+  );
+
+  // Filtrer puis trier les ranges
   const filteredRanges = useMemo(() => {
-    return rangesInSelectedFolder.filter((range) => {
-      const query = searchQuery.toLowerCase();
-      return (
-        range.name.toLowerCase().includes(query) ||
-        range.description?.toLowerCase().includes(query) ||
-        range.position.toLowerCase().includes(query) ||
-        range.range_type.toLowerCase().includes(query)
-      );
+    const filtered = filterRanges(baseRanges, {
+      query: searchQuery,
+      position: filterPosition,
+      stackBB: filterStack,
+      rangeType: filterType,
     });
-  }, [rangesInSelectedFolder, searchQuery]);
+    return sortRanges(filtered, sortBy, sortAsc);
+  }, [baseRanges, searchQuery, filterPosition, filterStack, filterType, sortBy, sortAsc]);
 
   // Créer un nouveau dossier (persistance via le hook). Insère dans le
   // parent sélectionné, ou à la racine si aucun parent.
@@ -572,6 +593,107 @@ const Ranges: React.FC = () => {
         />
       </Box>
 
+      {/* Barre de filtres : portée (dossier courant / toutes les ranges),
+          position, stack effectif, type de range, et tri */}
+      <Box sx={{ p: 1, pb: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={filterScope}
+          onChange={(_e, value) => value && setFilterScope(value)}
+          data-testid="filter-scope-toggle"
+          sx={{ alignSelf: 'flex-start' }}
+        >
+          <ToggleButton value="folder" data-testid="filter-scope-folder" sx={{ px: 1 }}>
+            Dossier courant
+          </ToggleButton>
+          <ToggleButton value="all" data-testid="filter-scope-all" sx={{ px: 1 }}>
+            Toutes les ranges
+          </ToggleButton>
+        </ToggleButtonGroup>
+
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+            <Select
+              value={filterPosition}
+              onChange={(e) => setFilterPosition(e.target.value as Position | 'all')}
+              data-testid="filter-position-select"
+              displayEmpty
+            >
+              <MenuItem value="all">Toutes positions</MenuItem>
+              {POSITIONS.map((pos) => (
+                <MenuItem key={pos.value} value={pos.value}>
+                  {pos.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+            <Select
+              value={filterStack}
+              onChange={(e) => {
+                const v = e.target.value;
+                setFilterStack(v === 'all' ? 'all' : Number(v));
+              }}
+              data-testid="filter-stack-select"
+              displayEmpty
+            >
+              <MenuItem value="all">Tous stacks</MenuItem>
+              {EFFECTIVE_STACK_VALUES.map((value) => (
+                <MenuItem key={value} value={value}>
+                  {value} BB
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Box>
+
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+            <Select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value as RangeType | 'all')}
+              data-testid="filter-type-select"
+              displayEmpty
+            >
+              <MenuItem value="all">Tous types</MenuItem>
+              {RANGE_TYPES.map((type) => (
+                <MenuItem key={type.value} value={type.value}>
+                  {type.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+            <Select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as RangeSortKey)}
+              data-testid="sort-select"
+            >
+              <MenuItem value="name">Tri : Nom</MenuItem>
+              <MenuItem value="position">Tri : Position</MenuItem>
+              <MenuItem value="stack">Tri : Stack</MenuItem>
+              <MenuItem value="hands">Tri : Nb mains</MenuItem>
+            </Select>
+          </FormControl>
+
+          <IconButton
+            size="small"
+            onClick={() => setSortAsc((prev) => !prev)}
+            data-testid="sort-direction-button"
+            sx={{ border: `1px solid ${THEME_COLORS.border}`, borderRadius: 1 }}
+          >
+            {sortAsc ? (
+              <ArrowUpwardIcon fontSize="small" />
+            ) : (
+              <ArrowDownwardIcon fontSize="small" />
+            )}
+          </IconButton>
+        </Box>
+      </Box>
+
       <Box sx={{ flex: 1, overflow: 'auto', p: 1 }}>
         {filteredRanges.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', p: 2 }}>
@@ -606,12 +728,29 @@ const Ranges: React.FC = () => {
               <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                 {range.name}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {range.range_type} | {range.position}
-              </Typography>
-              <Typography variant="caption" color="text.disabled">
-                {Object.keys(range.hands).length} mains
-              </Typography>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+                <Chip
+                  label={
+                    RANGE_TYPES.find((t) => t.value === range.range_type)?.label ?? range.range_type
+                  }
+                  size="small"
+                  variant="outlined"
+                  color="primary"
+                />
+                <Chip label={range.position} size="small" variant="outlined" color="secondary" />
+                <Chip
+                  label={
+                    range.effective_stack_bb != null ? `${range.effective_stack_bb} BB` : 'Stack —'
+                  }
+                  size="small"
+                  variant="outlined"
+                />
+                <Chip
+                  label={`${Object.keys(range.hands).length} mains`}
+                  size="small"
+                  variant="outlined"
+                />
+              </Box>
             </Box>
           ))
         )}
@@ -706,6 +845,16 @@ const Ranges: React.FC = () => {
                   size="small"
                   variant="outlined"
                   color="secondary"
+                  sx={{ ml: 1 }}
+                />
+                <Chip
+                  label={
+                    displayRange.effective_stack_bb != null
+                      ? `${displayRange.effective_stack_bb} BB`
+                      : 'Stack non défini'
+                  }
+                  size="small"
+                  variant="outlined"
                   sx={{ ml: 1 }}
                 />
                 <Chip
