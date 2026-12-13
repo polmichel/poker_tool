@@ -18,6 +18,17 @@ const storageKey = (userId: number | undefined) => `poker_tool_color_slots_${use
 
 const legacyPrefix = (userId: number | undefined) => `poker_tool_coloring_${userId ?? 'anon'}_`;
 
+// Garantit qu'une slot existe pour chaque clé d'action : les actions sans slot
+// retombaient sur les vieilles ACTION_COLORS (couleurs/labels par défaut), ce
+// qui faisait apparaître les anciennes couleurs dans la légende de la grille et
+// après sauvegarde/rechargement d'une range. Les slots personnalisées (c…)
+// existantes sont conservées telles quelles.
+const withActionSlots = (slots: ColorSlot[]): ColorSlot[] => {
+  const ids = new Set(slots.map((s) => s.id));
+  const missing = defaultColorSlots().filter((s) => !ids.has(s.id));
+  return [...slots, ...missing];
+};
+
 // Charge les slots globaux ; si absents, migre ceux d'une ancienne entrée de
 // coloriage par range (les slots étaient persistés par range avant d'être
 // partagés), sinon part des défauts.
@@ -26,14 +37,14 @@ const loadSlots = (userId: number | undefined): ColorSlot[] => {
     const raw = localStorage.getItem(storageKey(userId));
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) return withActionSlots(parsed);
     }
     const prefix = legacyPrefix(userId);
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith(prefix)) {
         const legacy = JSON.parse(localStorage.getItem(key) ?? 'null');
-        if (legacy && Array.isArray(legacy.slots)) return legacy.slots;
+        if (legacy && Array.isArray(legacy.slots)) return withActionSlots(legacy.slots);
       }
     }
   } catch {

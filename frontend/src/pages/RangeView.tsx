@@ -21,7 +21,7 @@ const RangeView: React.FC = () => {
   // autoFetch=false : voir RangeEditor. On ne charge que la range ciblée.
   const { loading, error, selectedRange, fetchRange, deleteRange } = useRanges(undefined, false);
 
-  const { actionColor, actionLabel } = useColorSlots();
+  const { slots, actionColor, actionLabel } = useColorSlots();
   const [range, setRange] = useState<Range | null>(null);
   const [fetchAttempted, setFetchAttempted] = useState<boolean>(false);
 
@@ -275,7 +275,7 @@ const RangeView: React.FC = () => {
           Grille de la Range
         </Typography>
         <Box sx={{ overflow: 'auto' }}>
-          <RangeGrid grid={generateRangeGrid(range.hands)} editable={false} cellSize={40} />
+          <RangeGrid grid={generateRangeGrid(range.hands, slots)} editable={false} cellSize={40} />
         </Box>
       </Paper>
 

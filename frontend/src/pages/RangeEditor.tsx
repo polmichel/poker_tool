@@ -45,6 +45,10 @@ const RangeEditor: React.FC = () => {
   // correspondent aux slots dont l'id est la clé d'action.
   const { slots, actionColor, actionLabel } = useColorSlots();
   const paletteEditor = useColorSlotsEditor();
+  // Ref sur les slots pour les lire dans les effets/callbacks sans les
+  // ajouter aux dépendances (évite de réinitialiser l'historique undo).
+  const slotsRef = React.useRef(slots);
+  slotsRef.current = slots;
 
   // Charger la range au montage
   useEffect(() => {
@@ -58,7 +62,7 @@ const RangeEditor: React.FC = () => {
   useEffect(() => {
     if (selectedRange) {
       setRange(selectedRange);
-      resetHistory(generateRangeGrid(selectedRange.hands));
+      resetHistory(generateRangeGrid(selectedRange.hands, slotsRef.current));
     }
   }, [selectedRange, resetHistory]);
 
@@ -107,7 +111,7 @@ const RangeEditor: React.FC = () => {
     if (updatedRange) {
       setRange(updatedRange);
       setSelectedRange(updatedRange);
-      resetHistory(generateRangeGrid(updatedRange.hands));
+      resetHistory(generateRangeGrid(updatedRange.hands, slotsRef.current));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range, id, grid, updateRange]);

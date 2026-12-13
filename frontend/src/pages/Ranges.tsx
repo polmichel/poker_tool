@@ -46,6 +46,7 @@ import { generateRangeGrid } from '../utils/helpers';
 import { filterRanges, sortRanges, RangeSortKey } from '../utils/rangeFilters';
 import { EFFECTIVE_STACK_VALUES, POSITIONS, RANGE_TYPES, THEME_COLORS } from '../utils/constants';
 import { useFocusMode } from '../contexts/FocusModeContext';
+import { useColorSlots } from '../contexts';
 
 // Types pour la gestion des dossiers (issus du hook de persistance)
 type Folder = FolderType;
@@ -53,6 +54,7 @@ type Folder = FolderType;
 const Ranges: React.FC = () => {
   const navigate = useNavigate();
   const { setFocusMode } = useFocusMode();
+  const { slots: colorSlots } = useColorSlots();
   const {
     ranges: backendRanges,
     loading,
@@ -819,7 +821,7 @@ const Ranges: React.FC = () => {
                 Grille de la Range
               </Typography>
               <RangeGrid
-                grid={generateRangeGrid(displayRange.hands)}
+                grid={generateRangeGrid(displayRange.hands, colorSlots)}
                 editable={false}
                 cellSize={35}
               />

@@ -3,8 +3,13 @@
 import { ActionType, ColorSlot, RangeGridCell, Rank, Hand } from '../types';
 import { RANKS, ACTION_COLORS, ACTION_LABELS } from './constants';
 
-// Générer une grille 13x13 pour une range donnée
-export function generateRangeGrid(rangeHands: Record<string, ActionType>): RangeGridCell[][] {
+// Générer une grille 13x13 pour une range donnée. `slots` (set de couleurs
+// partagé) pilote la couleur des cellules quand fourni, pour rester cohérent
+// avec la palette éditable ; sinon repli sur les ACTION_COLORS par défaut.
+export function generateRangeGrid(
+  rangeHands: Record<string, ActionType>,
+  slots?: ColorSlot[],
+): RangeGridCell[][] {
   const grid: RangeGridCell[][] = [];
 
   for (let i = 0; i < RANKS.length; i++) {
@@ -23,7 +28,7 @@ export function generateRangeGrid(rangeHands: Record<string, ActionType>): Range
       row.push({
         hand: handStr,
         action,
-        color: ACTION_COLORS[action] || '#FFFFFF',
+        color: getActionColor(action, slots) || '#FFFFFF',
       });
     }
     grid.push(row);
