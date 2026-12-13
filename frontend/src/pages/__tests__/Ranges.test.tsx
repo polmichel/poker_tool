@@ -87,8 +87,9 @@ vi.mock('../../utils/helpers', () => ({
   generateRangeGrid: jest.fn(() => []),
 }));
 
-// Mock THEME_COLORS
-vi.mock('../../utils/constants', () => ({
+// Mock THEME_COLORS (les autres constantes réelles sont conservées via importActual)
+vi.mock('../../utils/constants', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../utils/constants')>()),
   THEME_COLORS: {
     paperElevated: '#1a1a1a',
     paper: '#121212',
@@ -270,9 +271,11 @@ describe('Ranges page', () => {
 
   it('displays range type and position information', () => {
     renderRanges();
-    // The range info is displayed in the list items
-    const rangeItems = screen.getAllByText(/preflop/);
+    // The range info is displayed in the list items (chips Préflop / position)
+    const rangeItems = screen.getAllByText(/préflop/i);
     expect(rangeItems.length).toBeGreaterThan(0);
+    expect(screen.getAllByText('UTG').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('BTN').length).toBeGreaterThan(0);
   });
 
   it('makes range list items draggable', () => {
@@ -292,14 +295,16 @@ describe('Ranges page', () => {
         name: 'Toutes les Ranges',
         parentId: null,
         rangeIds: [1, 2],
-        children: [{ id: 'folder_btn', name: 'BTN', parentId: 'root', rangeIds: [], children: [] }],
+        children: [
+          { id: 'folder_btn', name: 'Dossier Test', parentId: 'root', rangeIds: [], children: [] },
+        ],
       },
     ];
     renderRanges();
 
     // eslint-disable-next-line testing-library/no-node-access
     const rangeItem = screen.getByText('UTG Range').closest('[draggable]');
-    const folderItem = screen.getByText('BTN');
+    const folderItem = screen.getByText('Dossier Test');
     expect(rangeItem).toBeTruthy();
     expect(folderItem).toBeTruthy();
 
@@ -317,7 +322,7 @@ describe('Ranges page', () => {
       });
       fireEvent.dragStart(rangeItem!, { dataTransfer: mockDataTransfer });
     });
-    const folderTarget = screen.getByText('BTN');
+    const folderTarget = screen.getByText('Dossier Test');
     // eslint-disable-next-line testing-library/no-unnecessary-act
     // eslint-disable-next-line testing-library/no-unnecessary-act
     await act(async () => {
@@ -339,11 +344,13 @@ describe('Ranges page', () => {
         name: 'Toutes les Ranges',
         parentId: null,
         rangeIds: [1, 2],
-        children: [{ id: 'folder_btn', name: 'BTN', parentId: 'root', rangeIds: [], children: [] }],
+        children: [
+          { id: 'folder_btn', name: 'Dossier Test', parentId: 'root', rangeIds: [], children: [] },
+        ],
       },
     ];
     renderRanges();
-    const folderItem = screen.getByText('BTN');
+    const folderItem = screen.getByText('Dossier Test');
     // drop without a preceding dragStart: nothing should be moved.
     // eslint-disable-next-line testing-library/no-unnecessary-act, testing-library/no-node-access
     // eslint-disable-next-line testing-library/no-unnecessary-act
@@ -403,7 +410,9 @@ describe('Ranges page', () => {
         name: 'Toutes les Ranges',
         parentId: null,
         rangeIds: [1, 2],
-        children: [{ id: 'folder_btn', name: 'BTN', parentId: 'root', rangeIds: [], children: [] }],
+        children: [
+          { id: 'folder_btn', name: 'Dossier Test', parentId: 'root', rangeIds: [], children: [] },
+        ],
       },
     ];
     renderRanges();
@@ -414,7 +423,7 @@ describe('Ranges page', () => {
     await act(async () => {
       fireEvent.dragStart(rangeItem!, { dataTransfer });
     });
-    const folderTarget = screen.getByText('BTN');
+    const folderTarget = screen.getByText('Dossier Test');
     const dragOverEvent = createEvent.dragOver(folderTarget, { dataTransfer });
     // eslint-disable-next-line testing-library/no-unnecessary-act
     await act(async () => {
@@ -431,11 +440,13 @@ describe('Ranges page', () => {
         name: 'Toutes les Ranges',
         parentId: null,
         rangeIds: [1, 2],
-        children: [{ id: 'folder_btn', name: 'BTN', parentId: 'root', rangeIds: [], children: [] }],
+        children: [
+          { id: 'folder_btn', name: 'Dossier Test', parentId: 'root', rangeIds: [], children: [] },
+        ],
       },
     ];
     renderRanges();
-    const folderTarget = screen.getByText('BTN');
+    const folderTarget = screen.getByText('Dossier Test');
     // No dragStart fired: only the dataTransfer payload identifies the drag.
     const dataTransfer = makeDataTransfer();
     dataTransfer.setData('text/plain', '1');
@@ -451,7 +462,9 @@ describe('Ranges page', () => {
         name: 'Toutes les Ranges',
         parentId: null,
         rangeIds: [1, 2],
-        children: [{ id: 'folder_btn', name: 'BTN', parentId: 'root', rangeIds: [], children: [] }],
+        children: [
+          { id: 'folder_btn', name: 'Dossier Test', parentId: 'root', rangeIds: [], children: [] },
+        ],
       },
     ];
     renderRanges();
@@ -463,7 +476,7 @@ describe('Ranges page', () => {
       fireEvent.dragStart(rangeItem!, { dataTransfer });
     });
     // Re-query the folder AFTER the dragStart re-render so the node is attached.
-    const folderTarget = screen.getByText('BTN');
+    const folderTarget = screen.getByText('Dossier Test');
     // eslint-disable-next-line testing-library/no-unnecessary-act
     await act(async () => {
       fireEvent.dragOver(folderTarget, { dataTransfer });
@@ -479,11 +492,13 @@ describe('Ranges page', () => {
         name: 'Toutes les Ranges',
         parentId: null,
         rangeIds: [1, 2],
-        children: [{ id: 'folder_btn', name: 'BTN', parentId: 'root', rangeIds: [], children: [] }],
+        children: [
+          { id: 'folder_btn', name: 'Dossier Test', parentId: 'root', rangeIds: [], children: [] },
+        ],
       },
     ];
     renderRanges();
-    const folderTarget = screen.getByText('BTN');
+    const folderTarget = screen.getByText('Dossier Test');
     const dataTransfer = makeDataTransfer();
     dataTransfer.setData('text/plain', '2');
     // eslint-disable-next-line testing-library/no-unnecessary-act
@@ -500,7 +515,9 @@ describe('Ranges page', () => {
         name: 'Toutes les Ranges',
         parentId: null,
         rangeIds: [1, 2],
-        children: [{ id: 'folder_btn', name: 'BTN', parentId: 'root', rangeIds: [], children: [] }],
+        children: [
+          { id: 'folder_btn', name: 'Dossier Test', parentId: 'root', rangeIds: [], children: [] },
+        ],
       },
     ];
     renderRanges();
@@ -514,7 +531,7 @@ describe('Ranges page', () => {
     // Le ghost est visible pendant le drag.
     expect(screen.getByTestId('range-ghost-element')).toBeInTheDocument();
     // Re-query the folder AFTER the dragStart re-render so the node is attached.
-    const folderTarget = screen.getByText('BTN');
+    const folderTarget = screen.getByText('Dossier Test');
     // eslint-disable-next-line testing-library/no-unnecessary-act
     await act(async () => {
       fireEvent.dragOver(folderTarget, { dataTransfer });
@@ -630,5 +647,188 @@ describe('Ranges page', () => {
       fireEvent.mouseDown(document.body);
     });
     expect(screen.queryByTestId('range-ghost-element')).not.toBeInTheDocument();
+  });
+
+  // --- Filtres et tri (position / stack / type) + portée dossier / overall ---
+
+  const openSelect = async (testId: string) => {
+    const root = screen.getByTestId(testId);
+    // eslint-disable-next-line testing-library/no-node-access
+    const combobox = root.querySelector('[role="combobox"]') as HTMLElement;
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.mouseDown(combobox);
+    });
+  };
+
+  const chooseOption = async (name: string | RegExp) => {
+    const option = await screen.findByRole('option', { name });
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(option);
+    });
+  };
+
+  const getListedRangeNames = () =>
+    // eslint-disable-next-line testing-library/no-node-access
+    Array.from(document.querySelectorAll('[draggable="true"]')).map(
+      // eslint-disable-next-line testing-library/no-node-access
+      (el) => el.querySelector('.MuiTypography-subtitle2')?.textContent ?? el.textContent,
+    );
+
+  it('filters ranges by position', async () => {
+    renderRanges();
+    await openSelect('filter-position-select');
+    await chooseOption('BTN');
+
+    expect(screen.getByText('BTN Range')).toBeInTheDocument();
+    expect(screen.queryByText('UTG Range')).not.toBeInTheDocument();
+    expect(screen.getByText('Ranges (1)')).toBeInTheDocument();
+  });
+
+  it('filters ranges by effective stack', async () => {
+    mockUseRanges.mockReturnValue({
+      ranges: [
+        { ...mockRanges[0], effective_stack_bb: 100 },
+        { ...mockRanges[1], effective_stack_bb: 20 },
+      ],
+      loading: false,
+      error: null,
+      selectedRange: null,
+      setSelectedRange: mockSetSelectedRange,
+      fetchRanges: mockFetchRanges,
+      createRange: mockCreateRange,
+      updateRange: mockUpdateRange,
+      deleteRange: mockDeleteRange,
+      importRange: mockImportRange,
+      exportRange: mockExportRange,
+    });
+    renderRanges();
+    await openSelect('filter-stack-select');
+    await chooseOption('20 BB');
+
+    expect(screen.getByText('BTN Range')).toBeInTheDocument();
+    expect(screen.queryByText('UTG Range')).not.toBeInTheDocument();
+  });
+
+  it('filters ranges by range type', async () => {
+    mockUseRanges.mockReturnValue({
+      ranges: [
+        mockRanges[0],
+        { ...mockRanges[1], name: 'Postflop BTN', range_type: 'postflop' as const },
+      ],
+      loading: false,
+      error: null,
+      selectedRange: null,
+      setSelectedRange: mockSetSelectedRange,
+      fetchRanges: mockFetchRanges,
+      createRange: mockCreateRange,
+      updateRange: mockUpdateRange,
+      deleteRange: mockDeleteRange,
+      importRange: mockImportRange,
+      exportRange: mockExportRange,
+    });
+    renderRanges();
+    await openSelect('filter-type-select');
+    await chooseOption('Postflop');
+
+    expect(screen.getByText('Postflop BTN')).toBeInTheDocument();
+    expect(screen.queryByText('UTG Range')).not.toBeInTheDocument();
+  });
+
+  it('scopes filters to the current folder by default and to all ranges on demand', async () => {
+    // Range 2 hors du dossier racine : seul le dossier courant ne la contient pas.
+    mockFoldersState = [
+      {
+        id: 'root',
+        name: 'Toutes les Ranges',
+        parentId: null,
+        rangeIds: [1],
+        children: [
+          { id: 'folder_btn', name: 'Dossier Test', parentId: 'root', rangeIds: [2], children: [] },
+        ],
+      },
+    ];
+    renderRanges();
+
+    // Portée dossier courant : seule la range 1 est listée.
+    expect(screen.getByText('UTG Range')).toBeInTheDocument();
+    expect(screen.queryByText('BTN Range')).not.toBeInTheDocument();
+
+    // Portée overall : les deux ranges sont listées.
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('filter-scope-all'));
+    });
+    expect(screen.getByText('UTG Range')).toBeInTheDocument();
+    expect(screen.getByText('BTN Range')).toBeInTheDocument();
+  });
+
+  it('sorts ranges by position (table order) when requested', async () => {
+    renderRanges();
+    // Tri par défaut (nom) : BTN Range avant UTG Range.
+    let names = getListedRangeNames();
+    expect(names.indexOf('BTN Range')).toBeLessThan(names.indexOf('UTG Range'));
+
+    await openSelect('sort-select');
+    await chooseOption('Tri : Position');
+
+    names = getListedRangeNames();
+    expect(names.indexOf('UTG Range')).toBeLessThan(names.indexOf('BTN Range'));
+  });
+
+  it('sorts ranges by effective stack and keeps undefined stacks last', async () => {
+    mockUseRanges.mockReturnValue({
+      ranges: [
+        { ...mockRanges[0], name: 'No stack UTG', effective_stack_bb: null },
+        { ...mockRanges[1], name: 'Deep BTN', effective_stack_bb: 100 },
+        {
+          id: 3,
+          name: 'Short CO',
+          description: '',
+          range_type: 'preflop',
+          position: 'CO',
+          effective_stack_bb: 20,
+          hands: { AA: 'open' },
+        },
+      ],
+      loading: false,
+      error: null,
+      selectedRange: null,
+      setSelectedRange: mockSetSelectedRange,
+      fetchRanges: mockFetchRanges,
+      createRange: mockCreateRange,
+      updateRange: mockUpdateRange,
+      deleteRange: mockDeleteRange,
+      importRange: mockImportRange,
+      exportRange: mockExportRange,
+    });
+    mockFoldersState = [
+      {
+        id: 'root',
+        name: 'Toutes les Ranges',
+        parentId: null,
+        rangeIds: [1, 2, 3],
+        children: [],
+      },
+    ];
+    renderRanges();
+
+    await openSelect('sort-select');
+    await chooseOption('Tri : Stack');
+
+    // Croissant : 20 BB, 100 BB, puis stack non défini en dernier.
+    let names = getListedRangeNames();
+    expect(names.indexOf('Short CO')).toBeLessThan(names.indexOf('Deep BTN'));
+    expect(names.indexOf('Deep BTN')).toBeLessThan(names.indexOf('No stack UTG'));
+
+    // Décroissant : 100 BB, 20 BB, stack non défini toujours dernier.
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('sort-direction-button'));
+    });
+    names = getListedRangeNames();
+    expect(names.indexOf('Deep BTN')).toBeLessThan(names.indexOf('Short CO'));
+    expect(names.indexOf('Short CO')).toBeLessThan(names.indexOf('No stack UTG'));
   });
 });
