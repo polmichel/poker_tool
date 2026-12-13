@@ -676,10 +676,12 @@ describe('Ranges page', () => {
       (el) => el.querySelector('.MuiTypography-subtitle2')?.textContent ?? el.textContent,
     );
 
-  it('filters ranges by position', async () => {
+  it('filters ranges by position (chip)', async () => {
     renderRanges();
-    await openSelect('filter-position-select');
-    await chooseOption('BTN');
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('filter-position-BTN'));
+    });
 
     expect(screen.getByText('BTN Range')).toBeInTheDocument();
     expect(screen.queryByText('UTG Range')).not.toBeInTheDocument();
@@ -830,5 +832,65 @@ describe('Ranges page', () => {
     names = getListedRangeNames();
     expect(names.indexOf('Deep BTN')).toBeLessThan(names.indexOf('Short CO'));
     expect(names.indexOf('Short CO')).toBeLessThan(names.indexOf('No stack UTG'));
+  });
+
+  it('hides and shows the folders panel via the toolbar toggle', async () => {
+    renderRanges();
+    expect(screen.getByText('Dossiers')).toBeInTheDocument();
+
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('toggle-folders-panel'));
+    });
+    expect(screen.queryByText('Dossiers')).not.toBeInTheDocument();
+
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('toggle-folders-panel'));
+    });
+    expect(screen.getByText('Dossiers')).toBeInTheDocument();
+  });
+
+  it('collapses and expands the toolbar', async () => {
+    renderRanges();
+    expect(screen.getByText('Importer/Exporter')).toBeInTheDocument();
+
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('toggle-toolbar'));
+    });
+    // Barre repliée : titre compact toujours présent, actions cachées.
+    expect(screen.getByText('Gestion des Ranges')).toBeInTheDocument();
+    expect(screen.queryByText('Importer/Exporter')).not.toBeInTheDocument();
+
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('toggle-toolbar'));
+    });
+    expect(screen.getByText('Importer/Exporter')).toBeInTheDocument();
+  });
+
+  it('collapses a folder node with children via its chevron', async () => {
+    mockFoldersState = [
+      {
+        id: 'root',
+        name: 'Toutes les Ranges',
+        parentId: null,
+        rangeIds: [1, 2],
+        children: [
+          { id: 'folder_btn', name: 'Dossier Test', parentId: 'root', rangeIds: [], children: [] },
+        ],
+      },
+    ];
+    renderRanges();
+    expect(screen.getByText('Dossier Test')).toBeInTheDocument();
+
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('collapse-folder-root'));
+    });
+    expect(screen.queryByText('Dossier Test')).not.toBeInTheDocument();
+    // La racine reste visible.
+    expect(screen.getByText('Toutes les Ranges')).toBeInTheDocument();
   });
 });
