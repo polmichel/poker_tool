@@ -348,3 +348,88 @@ export function getRandomAction(): ActionType {
   const actions: ActionType[] = ['open', 'call', 'raise', 'all_in', 'fold', 'check'];
   return actions[Math.floor(Math.random() * actions.length)];
 }
+
+// Compresse une liste de mains suited (ou offsuit) en tokens de notation :
+// "+" sur le rank haut quand tous les kickers jusqu'au meilleur sont pris,
+// tiret sur les kickers (même haut) ou sur les hauts (même bas) sinon.
+function compressBySuitedness(hands: string[], suffix: 's' | 'o'): string[] {
+  const remaining = new Set(hands);
+  const tokens: string[] = [];
+
+  const byHigh = new Map<string, number[]>();
+  for (const hand of hands) {
+    const kickers = byHigh.get(hand[0]) ?? [];
+    kickers.push(RANKS.indexOf(hand[1] as Rank));
+    byHigh.set(hand[0], kickers);
+  }
+  for (const [high, kickerIdxs] of byHigh) {
+    const highIdx = RANKS.indexOf(high as Rank);
+    const sorted = [...new Set(kickerIdxs)].sort((a, b) => a - b);
+    if (sorted.length < 2) continue;
+    const contiguous = sorted.every((idx, i) => idx === sorted[0] + i);
+    if (!contiguous) continue;
+    const worst = sorted[sorted.length - 1];
+    if (sorted[0] === highIdx + 1) {
+      tokens.push(`${high}${RANKS[worst]}${suffix}+`);
+    } else {
+      tokens.push(`${high}${RANKS[sorted[0]]}${suffix}-${high}${RANKS[worst]}${suffix}`);
+    }
+    for (const idx of sorted) remaining.delete(`${high}${RANKS[idx]}${suffix}`);
+  }
+
+  const byLow = new Map<string, number[]>();
+  for (const hand of remaining) {
+    const highs = byLow.get(hand[1]) ?? [];
+    highs.push(RANKS.indexOf(hand[0] as Rank));
+    byLow.set(hand[1], highs);
+  }
+  for (const [low, highIdxs] of byLow) {
+    const sorted = [...new Set(highIdxs)].sort((a, b) => a - b);
+    if (sorted.length < 2) continue;
+    const contiguous = sorted.every((idx, i) => idx === sorted[0] + i);
+    if (!contiguous) continue;
+    const worst = sorted[sorted.length - 1];
+    tokens.push(`${RANKS[sorted[0]]}${low}${suffix}-${RANKS[worst]}${low}${suffix}`);
+    for (const idx of sorted) remaining.delete(`${RANKS[idx]}${low}${suffix}`);
+  }
+
+  tokens.push(...remaining);
+  return tokens;
+}
+
+// Convertir une liste de notations de mains (ex. ["AA", "AKs"]) en notation de
+// range compacte style PokerStove ("QQ+, ATs+, KTs-JTs, AKo"), dédupliquée et
+// triée. Chaque token émis est accepté tel quel par le parseur backend.
+export function handsToRangeNotation(hands: string[]): string {
+  // Déduplique (insensible à la casse) et canonicalise : ranks en majuscule,
+  // suffixe suited/offsuit en minuscule (ex. "aks" -> "AKs").
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const raw of hands) {
+    const key = raw.trim().toUpperCase();
+    if (!isValidHand(key) || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(key.length === 3 ? `${key.slice(0, 2)}${key[2].toLowerCase()}` : key);
+  }
+  unique.sort(compareHands);
+  if (unique.length === 0) return '';
+
+  const pairs = unique.filter((h) => h.length === 2);
+  const suited = unique.filter((h) => h.endsWith('s'));
+  const offsuit = unique.filter((h) => h.endsWith('o'));
+
+  const tokens: string[] = [];
+
+  const pairIdxs = pairs.map((p) => RANKS.indexOf(p[0] as Rank)).sort((a, b) => a - b);
+  if (pairIdxs.length > 0 && pairIdxs[0] === 0 && pairIdxs.every((idx, i) => idx === i)) {
+    const worst = pairIdxs[pairIdxs.length - 1];
+    tokens.push(`${RANKS[worst]}${RANKS[worst]}+`);
+  } else {
+    tokens.push(...pairs);
+  }
+
+  tokens.push(...compressBySuitedness(suited, 's'));
+  tokens.push(...compressBySuitedness(offsuit, 'o'));
+
+  return tokens.join(', ');
+}

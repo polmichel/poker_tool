@@ -7,7 +7,7 @@
  * range, une pop-up propose à l'utilisateur de renseigner un nombre
  * d'itérations Monte-Carlo puis de lancer le calcul.
  */
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -28,11 +28,17 @@ import {
   TableHead,
   TableRow,
 } from '@mui/material';
-import { PlayArrow as PlayArrowIcon, Fullscreen as FullscreenIcon } from '@mui/icons-material';
-import { useEquity } from '../hooks';
-import { EquityHeatmapGrid } from '../components';
+import {
+  PlayArrow as PlayArrowIcon,
+  Fullscreen as FullscreenIcon,
+  Palette as PaletteIcon,
+  DeleteSweep as DeleteSweepIcon,
+} from '@mui/icons-material';
+import { useEquity, useRangeColoring, useColorSlotsEditor } from '../hooks';
+import { ColoringGrid, ColoringPalette, EquityHeatmapGrid } from '../components';
 import { EquityMissingError } from '../api';
-import { isValidHand } from '../utils/helpers';
+import { handsToRangeNotation, isValidHand } from '../utils/helpers';
+import { EQUITY_RANGE_ID, MAX_ACTIVE_COLOR_SLOTS } from '../utils/constants';
 import { useFocusMode } from '../contexts/FocusModeContext';
 import { IconButton, Tooltip } from '@mui/material';
 
@@ -45,6 +51,40 @@ const Equity: React.FC = () => {
   const [hero, setHero] = useState<string>('AKs');
   const [rangeText, setRangeText] = useState<string>('QQ+, AKs');
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  // Coloriage de la range adverse : mêmes composants et mêmes slots de couleur
+  // que le module « Le Coloriste », persistés sous une clé dédiée.
+  const [gridOpen, setGridOpen] = useState(false);
+  const [activeSlotIds, setActiveSlotIds] = useState<string[]>([]);
+  const { slots, cells, paint, clearCell, clearAll } = useRangeColoring(EQUITY_RANGE_ID);
+  const paletteEditor = useColorSlotsEditor();
+
+  // Dès que la grille est remplie, la range adverse est retranscrite en
+  // notation dans le champ texte (toutes les mains coloriées, quel que soit
+  // le slot actif).
+  useEffect(() => {
+    const hands = Object.keys(cells);
+    if (hands.length > 0) {
+      setRangeText(handsToRangeNotation(hands));
+    }
+  }, [cells]);
+
+  const toggleSlot = useCallback((slotId: string) => {
+    setActiveSlotIds((prev) => {
+      if (prev.includes(slotId)) return prev.filter((id) => id !== slotId);
+      const next = [...prev, slotId];
+      return next.length > MAX_ACTIVE_COLOR_SLOTS
+        ? next.slice(next.length - MAX_ACTIVE_COLOR_SLOTS)
+        : next;
+    });
+  }, []);
+
+  const handleClearGrid = useCallback(() => {
+    if (window.confirm('Effacer toutes les mains coloriées de la range adverse ?')) {
+      clearAll();
+      setRangeText('');
+    }
+  }, [clearAll]);
 
   // Pop-up Monte-Carlo (ouverte quand la table exacte est incomplète).
   const [mcDialogOpen, setMcDialogOpen] = useState(false);
@@ -139,10 +179,72 @@ const Equity: React.FC = () => {
             placeholder="ex. QQ+, ATs+, KTs-JTs"
             size="small"
             sx={{ minWidth: 300, flex: 1 }}
-            helperText="Notation PokerStove : QQ+, ATs+, KTs-JTs, AKs…"
+            helperText="Notation PokerStove : QQ+, ATs+, KTs-JTs, AKs… (ou coloriez la grille)"
             inputProps={{ 'data-testid': 'equity-range-input' }}
           />
+          <Tooltip title="Colorier la range adverse sur une grille">
+            <Button
+              variant={gridOpen ? 'contained' : 'outlined'}
+              color="inherit"
+              size="small"
+              startIcon={<PaletteIcon />}
+              onClick={() => setGridOpen((open) => !open)}
+              data-testid="equity-grid-toggle"
+            >
+              Colorier
+            </Button>
+          </Tooltip>
         </Box>
+
+        {gridOpen && (
+          <Paper
+            sx={{ p: 2, mb: 2, border: '1px solid rgba(148, 163, 184, 0.2)' }}
+            data-testid="equity-range-grid-panel"
+          >
+            <Box
+              sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}
+            >
+              <Typography variant="subtitle2">
+                Grille de la range adverse — les mains coloriées sont retranscrites en notation
+                ci-dessus
+              </Typography>
+              <Button
+                variant="outlined"
+                color="error"
+                size="small"
+                startIcon={<DeleteSweepIcon />}
+                onClick={handleClearGrid}
+                data-testid="equity-clear-grid"
+              >
+                Tout effacer
+              </Button>
+            </Box>
+            <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+              <Box sx={{ overflow: 'auto' }}>
+                <ColoringGrid
+                  cells={cells}
+                  slots={slots}
+                  activeSlotIds={activeSlotIds}
+                  onPaint={paint}
+                  onClearCell={clearCell}
+                  cellSize={32}
+                />
+              </Box>
+              <ColoringPalette
+                slots={paletteEditor.editing ? paletteEditor.draftSlots : slots}
+                activeSlotIds={activeSlotIds}
+                editing={paletteEditor.editing}
+                onToggleActive={toggleSlot}
+                onSlotChange={paletteEditor.draftSlotChange}
+                onAddSlot={paletteEditor.draftAddSlot}
+                onRemoveSlot={paletteEditor.draftRemoveSlot}
+                onStartEditing={paletteEditor.startEditing}
+                onSave={paletteEditor.saveEditing}
+                onCancelEditing={paletteEditor.cancelEditing}
+              />
+            </Box>
+          </Paper>
+        )}
 
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
