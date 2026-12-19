@@ -101,6 +101,11 @@ export const defaultColorSlots = (): ColorSlot[] => [
 // range enregistrée, persistée sous sa propre clé localStorage.
 export const EMPTY_RANGE_ID = 0;
 
+// ID sentinel de la grille de coloriage du calculateur d'équité (range adverse
+// peinte à la main) : persistance localStorage dédiée, séparée de la « range
+// vide » du coloriste. Les slots de couleur restent partagés via le contexte.
+export const EQUITY_RANGE_ID = -1;
+
 // Couleurs proposées quand on ajoute une nouvelle slot.
 export const COLOR_SLOT_CYCLE = ['#10b981', '#f43f5e', '#f59e0b', '#22d3ee', '#a78bfa', '#ec4899'];
 

@@ -11,15 +11,49 @@ import { EquityResult } from '../../types';
 const mockSimulate = jest.fn();
 const mockReset = jest.fn();
 
-vi.mock('../../hooks', () => ({
-  useEquity: () => ({
-    result: null as EquityResult | null,
-    loading: false,
-    error: null,
-    simulate: mockSimulate,
-    reset: mockReset,
-  }),
-}));
+vi.mock('../../hooks', async () => {
+  const React = await import('react');
+  return {
+    useEquity: () => ({
+      result: null as EquityResult | null,
+      loading: false,
+      error: null,
+      simulate: mockSimulate,
+      reset: mockReset,
+    }),
+    // useRangeColoring stateful : peindre une cellule met à jour `cells`, ce
+    // qui déclenche la retranscription en notation dans le champ range.
+    useRangeColoring: () => {
+      const [cells, setCells] = React.useState<Record<string, string[]>>({});
+      return {
+        slots: [{ id: 'c1', color: '#f43f5e', label: 'À revoir' }],
+        cells,
+        paint: (hand: string, slotIds: string[]) =>
+          setCells((prev) => ({
+            ...prev,
+            [hand]: Array.from(new Set([...(prev[hand] ?? []), ...slotIds])),
+          })),
+        clearCell: (hand: string) =>
+          setCells((prev) => {
+            const next = { ...prev };
+            delete next[hand];
+            return next;
+          }),
+        clearAll: () => setCells({}),
+      };
+    },
+    useColorSlotsEditor: () => ({
+      editing: false,
+      draftSlots: [],
+      startEditing: () => {},
+      saveEditing: () => {},
+      cancelEditing: () => {},
+      draftSlotChange: () => {},
+      draftAddSlot: () => {},
+      draftRemoveSlot: () => {},
+    }),
+  };
+});
 
 vi.mock('../../auth/AuthContext', () => ({
   useAuthContext: () => ({
@@ -123,6 +157,67 @@ describe('Equity page', () => {
 
     await waitFor(() => {
       expect(mockSimulate).toHaveBeenNthCalledWith(2, 'AKs', '72o', 2000);
+    });
+  });
+
+  it('shows the coloring grid only after clicking the "Colorier" toggle', () => {
+    renderPage();
+    expect(screen.queryByTestId('equity-range-grid-panel')).toBeNull();
+    fireEvent.click(screen.getByTestId('equity-grid-toggle'));
+    expect(screen.getByTestId('equity-range-grid-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('coloring-cell-AA')).toBeInTheDocument();
+    expect(screen.getByTestId('coloring-palette')).toBeInTheDocument();
+  });
+
+  it('transcribes the painted cells into the range input as notation', async () => {
+    renderPage();
+    fireEvent.click(screen.getByTestId('equity-grid-toggle'));
+    fireEvent.click(screen.getByTestId('palette-slot-c1'));
+
+    const rangeInput = screen.getByTestId('equity-range-input') as HTMLInputElement;
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-AA'), { button: 0 });
+    await waitFor(() => {
+      expect(rangeInput.value).toBe('AA+');
+    });
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-KK'), { button: 0 });
+    await waitFor(() => {
+      expect(rangeInput.value).toBe('KK+');
+    });
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-ATs'), { button: 0 });
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-AJs'), { button: 0 });
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-AQs'), { button: 0 });
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-AKs'), { button: 0 });
+    await waitFor(() => {
+      expect(rangeInput.value).toBe('KK+, ATs+');
+    });
+  });
+
+  it('clears the range input when the grid is cleared', async () => {
+    renderPage();
+    fireEvent.click(screen.getByTestId('equity-grid-toggle'));
+    fireEvent.click(screen.getByTestId('palette-slot-c1'));
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-AA'), { button: 0 });
+    const rangeInput = screen.getByTestId('equity-range-input') as HTMLInputElement;
+    await waitFor(() => {
+      expect(rangeInput.value).toBe('AA+');
+    });
+    window.confirm = jest.fn(() => true);
+    fireEvent.click(screen.getByTestId('equity-clear-grid'));
+    await waitFor(() => {
+      expect(rangeInput.value).toBe('');
+    });
+  });
+
+  it('simulates with the notation transcribed from the painted grid', async () => {
+    renderPage();
+    fireEvent.click(screen.getByTestId('equity-grid-toggle'));
+    fireEvent.click(screen.getByTestId('palette-slot-c1'));
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-QQ'), { button: 0 });
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-KK'), { button: 0 });
+    fireEvent.mouseDown(screen.getByTestId('coloring-cell-AA'), { button: 0 });
+    fireEvent.click(screen.getByTestId('equity-simulate-button'));
+    await waitFor(() => {
+      expect(mockSimulate).toHaveBeenCalledWith('AKs', 'QQ+', undefined);
     });
   });
 });

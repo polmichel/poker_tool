@@ -1,4 +1,4 @@
-import { getActionLabel, gridToHands, generateRangeGrid } from '../helpers';
+import { getActionLabel, gridToHands, generateRangeGrid, handsToRangeNotation } from '../helpers';
 import { ActionType, RangeGridCell } from '../../types';
 
 describe('Helper Functions', () => {
@@ -88,6 +88,45 @@ describe('Helper Functions', () => {
       expect(result[0].length).toBe(13);
       // generateRangeGrid defaults missing hands to 'fold'
       expect(result[0][0].action).toBe('fold');
+    });
+  });
+
+  describe('handsToRangeNotation', () => {
+    it('returns an empty string for no hands', () => {
+      expect(handsToRangeNotation([])).toBe('');
+    });
+
+    it('compresses contiguous pairs up to AA into a "+" token', () => {
+      expect(handsToRangeNotation(['AA', 'KK', 'QQ'])).toBe('QQ+');
+      expect(handsToRangeNotation(['AA', 'KK'])).toBe('KK+');
+      expect(handsToRangeNotation(['AA'])).toBe('AA+');
+    });
+
+    it('keeps non-contiguous pairs as individual tokens', () => {
+      expect(handsToRangeNotation(['AA', 'QQ'])).toBe('AA, QQ');
+    });
+
+    it('compresses suited hands with the same high rank into "+" or dash tokens', () => {
+      expect(handsToRangeNotation(['AKs', 'AQs', 'AJs', 'ATs'])).toBe('ATs+');
+      expect(handsToRangeNotation(['KTs', 'KJs', 'KQs'])).toBe('KTs+');
+      expect(handsToRangeNotation(['KTs', 'KJs'])).toBe('KJs-KTs');
+    });
+
+    it('compresses offsuit hands the same way', () => {
+      expect(handsToRangeNotation(['AKo', 'AQo', 'AJo', 'ATo'])).toBe('ATo+');
+      expect(handsToRangeNotation(['AJo', 'ATo'])).toBe('AJo-ATo');
+    });
+
+    it('compresses suited hands with the same low rank into a dash token', () => {
+      expect(handsToRangeNotation(['95s', '85s', '75s'])).toBe('95s-75s');
+    });
+
+    it('mixes pairs, suited and offsuit tokens', () => {
+      expect(handsToRangeNotation(['AKo', 'AKs', 'AA', 'KK', 'QQ'])).toBe('QQ+, AKs, AKo');
+    });
+
+    it('deduplicates, normalizes case and ignores invalid hands', () => {
+      expect(handsToRangeNotation(['aks', 'AKs', 'ZZ', ' aa '])).toBe('AA+, AKs');
     });
   });
 });
