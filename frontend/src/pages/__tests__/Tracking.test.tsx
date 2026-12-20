@@ -37,12 +37,37 @@ describe('Tracking page', () => {
     expect(screen.getByText('Mains jouées')).toBeInTheDocument();
     expect(screen.getByText('VPIP')).toBeInTheDocument();
     expect(screen.getByText('PFR')).toBeInTheDocument();
+    expect(screen.getByText('3-bet')).toBeInTheDocument();
+    expect(screen.getByText('Fold to 3-bet')).toBeInTheDocument();
+    expect(screen.getByText('C-bet')).toBeInTheDocument();
+    expect(screen.getByText('Fold to C-bet')).toBeInTheDocument();
+    expect(screen.getByText('WTSD')).toBeInTheDocument();
+    expect(screen.getByText('W$SD')).toBeInTheDocument();
+    expect(screen.getByText('Steal')).toBeInTheDocument();
     expect(screen.getByText("Facteur d'agression")).toBeInTheDocument();
     expect(screen.getByText('Gains totaux')).toBeInTheDocument();
     expect(screen.getByText('Winrate (bb/100)')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('100.0 %')).toBeInTheDocument();
-    expect(screen.getByText('50.0 %')).toBeInTheDocument();
+    expect(screen.getAllByText('100.0 %').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('50.0 %').length).toBeGreaterThan(0);
+  });
+
+  it('renders an info bubble describing each stat', () => {
+    render(<Tracking />);
+    const infoIcons = screen.getAllByTestId('InfoOutlinedIcon');
+    expect(infoIcons.length).toBe(13);
+  });
+
+  it('shows n/a for stats without opportunity', () => {
+    mockHookState.playerStats = makePlayerTrackingStats({
+      three_bet: null,
+      fold_to_three_bet: null,
+      cbet: null,
+      fold_to_cbet: null,
+      won_at_showdown: null,
+    });
+    render(<Tracking />);
+    expect(screen.getAllByText('n/a').length).toBe(5);
   });
 
   it('shows infinity for an undefined aggression factor', () => {

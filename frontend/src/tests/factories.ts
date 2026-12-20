@@ -135,6 +135,13 @@ export function makePlayerTrackingStats(
     aggression_factor: null,
     total_won: 185.25,
     winrate_bb_per_100: 926.25,
+    three_bet: 0,
+    fold_to_three_bet: 100,
+    cbet: 100,
+    fold_to_cbet: 50,
+    wtsd: 25,
+    won_at_showdown: 100,
+    steal: 50,
     ...overrides,
   };
 }

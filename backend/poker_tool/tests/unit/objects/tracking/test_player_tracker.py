@@ -53,7 +53,7 @@ class TestPlayerTracker(unittest.TestCase):
         self.assertEqual(stats.to_dict()["hands_played"], 0)
 
     def test_player_stats_to_dict_is_json_safe(self):
-        """to_dict rounds floats and keeps None for undefined AF."""
+        """to_dict rounds floats and keeps None for undefined stats."""
         data = self.hero.to_dict()
         self.assertEqual(
             data,
@@ -65,8 +65,51 @@ class TestPlayerTracker(unittest.TestCase):
                 "aggression_factor": None,
                 "total_won": 185.25,
                 "winrate_bb_per_100": 926.25,
+                "three_bet": None,
+                "fold_to_three_bet": None,
+                "cbet": 100.0,
+                "fold_to_cbet": None,
+                "wtsd": 0.0,
+                "won_at_showdown": None,
+                "steal": 50.0,
             },
         )
+
+    def test_extended_stats_on_sample(self):
+        """Hero c-bets 100% as preflop aggressor, steals 50%, never shows down."""
+        self.assertEqual(self.hero.cbet, 100.0)
+        self.assertEqual(self.hero.steal, 50.0)
+        self.assertEqual(self.hero.wtsd, 0.0)
+        self.assertIsNone(self.hero.won_at_showdown)
+        villain = PlayerTracker().stats_for("Villain1", self.hands)
+        self.assertEqual(villain.wtsd, 50.0)
+        self.assertEqual(villain.won_at_showdown, 100.0)
+        self.assertEqual(villain.three_bet, 0.0)
+
+    def test_three_bet_and_fold_to_three_bet(self):
+        """Hero calls an open raise then folds to the 3-bet."""
+        text = (
+            "Winamax Poker - CashGame - HandId: #4000000001-1 - Hold'em no limit (5/10) - 2024/06/03 20:00:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #6 is the button\n"
+            "Seat 4: Hero (500)\n"
+            "Seat 5: Villain1 (320)\n"
+            "Seat 6: Villain2 (410)\n"
+            "*** PRE-FLOP ***\n"
+            "Villain1 raises 20 to 30\n"
+            "Villain2 raises 60 to 90\n"
+            "Hero calls 60\n"
+            "Villain1 folds\n"
+            "Villain2 folds\n"
+            "Hero folds\n"
+            "*** SUMMARY ***\n"
+            "Total pot 90 | Rake 4\n"
+        )
+        hands = WinamaxHandParser().parse(text)
+        hero = PlayerTracker().stats_for("Hero", hands)
+        self.assertEqual(hero.three_bet, 0.0)
+        self.assertEqual(hero.fold_to_three_bet, 100.0)
+        villain2 = PlayerTracker().stats_for("Villain2", hands)
+        self.assertEqual(villain2.three_bet, 100.0)
 
 
 if __name__ == "__main__":
