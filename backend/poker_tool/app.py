@@ -16,6 +16,7 @@ from .adapters.equity import (
 )
 from .adapters.filesystem.hand_history import LocalDirectoryHandHistory
 from .adapters.jwt.auth import JwtAuth
+from .adapters.sqlalchemy.coloring import SqlColoring
 from .adapters.sqlalchemy.ranges import SqlRanges
 from .adapters.sqlalchemy.training_sessions import SqlTrainingSessions
 from .adapters.sqlalchemy.users import SqlUsers
@@ -26,6 +27,7 @@ from .interfaces.equity_calculator import EquityCalculator
 from .objects.equity_table import EquityTable
 from .use_cases.aggregate_equity import AggregateEquity
 from .use_cases.answer_question import AnswerQuestion
+from .use_cases.coloring import GetColoringCells, GetColorSlots, SaveColoringCells, SaveColorSlots
 from .use_cases.create_range import CreateRange
 from .use_cases.current_user import CurrentUser
 from .use_cases.delete_range import DeleteRange
@@ -61,6 +63,7 @@ class PokerTool:
         self.users = SqlUsers(self.app)
         self.ranges = SqlRanges(self.app)
         self.sessions = SqlTrainingSessions(self.app)
+        self.coloring = SqlColoring(self.app)
         self.auth = JwtAuth(self.app, self.config)
         self.hand_history = LocalDirectoryHandHistory(self.config.winamax_hand_history_dir)
 
@@ -85,6 +88,10 @@ class PokerTool:
         self.global_stats = GlobalStats(self.ranges, self.users, self.sessions)
         self.user_stats = UserStats(self.users, self.ranges, self.sessions)
         self.player_tracking = PlayerTracking(self.hand_history)
+        self.get_color_slots = GetColorSlots(self.coloring, self.resolve_user)
+        self.save_color_slots = SaveColorSlots(self.coloring, self.resolve_user)
+        self.get_coloring_cells = GetColoringCells(self.coloring, self.resolve_user)
+        self.save_coloring_cells = SaveColoringCells(self.coloring, self.resolve_user)
         self.simulate_equity = SimulateEquity(TreysEvaluator())
         # Equity strategy: the exact pre-computed table is the default. A plain
         # "Simulate" (no iterations) returns the instant, reproducible exact
@@ -126,6 +133,10 @@ class PokerTool:
             global_stats=self.global_stats,
             user_stats=self.user_stats,
             player_tracking=self.player_tracking,
+            get_color_slots=self.get_color_slots,
+            save_color_slots=self.save_color_slots,
+            get_coloring_cells=self.get_coloring_cells,
+            save_coloring_cells=self.save_coloring_cells,
             table_equity=self.table_equity,
             monte_carlo_equity=self.monte_carlo_equity,
         )

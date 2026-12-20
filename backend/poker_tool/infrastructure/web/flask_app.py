@@ -18,6 +18,12 @@ from ...interfaces.ranges import Ranges
 from ...interfaces.training_sessions import TrainingSessions
 from ...interfaces.users import Users
 from ...use_cases.answer_question import AnswerQuestion
+from ...use_cases.coloring import (
+    GetColoringCells,
+    GetColorSlots,
+    SaveColoringCells,
+    SaveColorSlots,
+)
 from ...use_cases.create_range import CreateRange
 from ...use_cases.current_user import CurrentUser
 from ...use_cases.end_training_session import EndTrainingSession
@@ -29,6 +35,7 @@ from ...use_cases.start_training_session import StartTrainingSession
 from ...use_cases.update_range import UpdateRange
 from ...use_cases.user_stats import UserStats
 from .controllers.auth import AuthController
+from .controllers.coloring import ColoringController
 from .controllers.equity import EquityController
 from .controllers.ranges import RangeController
 from .controllers.stats import StatsController
@@ -69,6 +76,10 @@ class FlaskApp:
         global_stats: GlobalStats,
         user_stats: UserStats,
         player_tracking: PlayerTracking,
+        get_color_slots: GetColorSlots,
+        save_color_slots: SaveColorSlots,
+        get_coloring_cells: GetColoringCells,
+        save_coloring_cells: SaveColoringCells,
         table_equity: EquityCalculator,
         monte_carlo_equity: EquityCalculator,
     ):
@@ -92,6 +103,12 @@ class FlaskApp:
             StatsController(global_stats, user_stats),
             TrackingController(player_tracking),
             EquityController(table_equity, monte_carlo_equity),
+            ColoringController(
+                get_color_slots,
+                save_color_slots,
+                get_coloring_cells,
+                save_coloring_cells,
+            ),
         ]
         self._register_routes()
 

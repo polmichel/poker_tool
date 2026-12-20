@@ -8,8 +8,17 @@
  * l'id est la clé d'action : modifier la couleur d'une action ici se
  * répercute partout.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useAuthContext } from '../auth/AuthContext';
+import { ColoringApi } from '../api';
 import { ActionType, ColorSlot } from '../types';
 import { COLOR_SLOT_CYCLE, defaultColorSlots } from '../utils/constants';
 import { getActionColor, getActionLabel } from '../utils/helpers';
@@ -66,22 +75,63 @@ const ColorSlotsContext = createContext<ColorSlotsContextType>({
   actionLabel: (action) => getActionLabel(action),
 });
 
-export const ColorSlotsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuthContext();
+export const ColorSlotsProvider: React.FC<{
+  children: React.ReactNode;
+  coloringApi?: ColoringApi;
+}> = ({ children, coloringApi }) => {
+  const { user, isAuthenticated } = useAuthContext();
   const userId = user?.id;
   const key = String(userId ?? 'anon');
+  const apiRef = useRef<ColoringApi>(coloringApi ?? new ColoringApi());
 
   const [slots, setSlotsState] = useState<ColorSlot[]>(() => loadSlots(userId));
   // Clé pour laquelle l'état courant a été hydraté : évite d'écraser le
   // localStorage avec l'état initial avant le chargement.
   const [hydratedKey, setHydratedKey] = useState<string>(key);
+  // Dernier JSON synchronisé avec le serveur : évite de renvoyer au serveur
+  // l'état qu'on vient d'en recevoir.
+  const lastSyncedRef = useRef<string | null>(null);
+
+  const isLoggedIn = isAuthenticated && userId != null;
 
   useEffect(() => {
     setSlotsState(loadSlots(userId));
     setHydratedKey(key);
+    lastSyncedRef.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  // Hydratation depuis le serveur (utilisateur connecté) : si le serveur a
+  // des slots, ils priment (et mettent à jour le cache local) ; sinon on
+  // pousse les slots locaux vers le serveur (migration one-shot).
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    let cancelled = false;
+    const api = apiRef.current;
+    (async () => {
+      try {
+        const serverSlots = await api.getSlots();
+        if (cancelled) return;
+        if (serverSlots.length > 0) {
+          lastSyncedRef.current = JSON.stringify(serverSlots);
+          setSlotsState(serverSlots);
+          setHydratedKey(key);
+        } else if (localStorage.getItem(storageKey(userId)) !== null) {
+          const localSlots = loadSlots(userId);
+          lastSyncedRef.current = JSON.stringify(localSlots);
+          await api.saveSlots(localSlots);
+        }
+      } catch {
+        // Serveur indisponible : on reste sur le cache localStorage.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoggedIn, key]);
+
+  // Persistance locale à chaque changement (cache), une fois l'hydratation faite.
   useEffect(() => {
     if (hydratedKey !== key) return;
     try {
@@ -90,6 +140,20 @@ export const ColorSlotsProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       // ignore quota / serialization errors
     }
   }, [slots, userId, hydratedKey, key]);
+
+  // Persistance serveur (utilisateur connecté) : PUT vers /api/coloring/slots,
+  // en ignorant l'état qui vient d'être reçu du serveur.
+  useEffect(() => {
+    if (!isLoggedIn || hydratedKey !== key) return;
+    const json = JSON.stringify(slots);
+    if (json === lastSyncedRef.current) return;
+    lastSyncedRef.current = json;
+    const api = apiRef.current;
+    api.saveSlots(slots).catch(() => {
+      // Échec réseau : le cache localStorage reste la source de repli.
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slots, isLoggedIn, hydratedKey, key]);
 
   const setSlots = useCallback((next: ColorSlot[]) => setSlotsState(next), []);
 
