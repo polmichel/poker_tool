@@ -132,3 +132,44 @@ class TrainingSessionModel(Model):
             session._ended_at = datetime.fromisoformat(self.details["ended_at"])
 
         return session
+
+
+class ColorSlotModel(Model):
+    """SQLAlchemy model for a user's shared color slot (coloriage).
+
+    One row per (user, slot id): the slot set is shared across all ranges and
+    modules (range editor, coloriste, equity calculator). ``position`` keeps
+    the palette display order.
+    """
+
+    __tablename__ = "color_slot"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("user.id"), nullable=False)
+    slot_id = Column(String(50), nullable=False)
+    color = Column(String(20), nullable=False)
+    label = Column(String(100), nullable=False, default="")
+    position = Column(Integer, nullable=False, default=0)
+
+    def to_dict(self) -> dict:
+        return {"id": self.slot_id, "color": self.color, "label": self.label}
+
+
+class ColoringCellModel(Model):
+    """SQLAlchemy model for a painted cell of the coloring grid.
+
+    One row per (user, range key, hand): ``range_key`` is the range id as a
+    string ("0" = empty range of the coloriste, "-1" = equity calculator grid),
+    ``slot_ids`` is the JSON list of slot ids applied to the hand.
+    """
+
+    __tablename__ = "coloring_cell"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("user.id"), nullable=False)
+    range_key = Column(String(20), nullable=False)
+    hand = Column(String(10), nullable=False)
+    slot_ids = Column(JSON, nullable=False, default=list)  # list[str]
+
+    def to_dict(self) -> dict:
+        return {"hand": self.hand, "slot_ids": list(self.slot_ids or [])}

@@ -1,14 +1,19 @@
 /* eslint-disable testing-library/no-node-access -- localStorage access is intentional for persistence tests */
 import React from 'react';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import { useRangeColoring } from '../useRangeColoring';
+import { ColoringApi } from '../../api';
 import { ColorSlotsProvider } from '../../contexts';
 import { defaultColorSlots } from '../../utils/constants';
 
 // Mock AuthContext so the hook gets a stable user id for the localStorage key.
 let mockUserId: number | undefined = 1;
+let mockAuthenticated = false;
 vi.mock('../../auth/AuthContext', () => ({
-  useAuthContext: () => ({ user: mockUserId ? { id: mockUserId } : null }),
+  useAuthContext: () => ({
+    user: mockUserId ? { id: mockUserId } : null,
+    isAuthenticated: mockAuthenticated,
+  }),
 }));
 
 const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -164,5 +169,75 @@ describe('useRangeColoring hook', () => {
     rerender({ id: null });
     expect(result.current.cells).toEqual({});
     expect(result.current.slots.map((s) => s.id)).toEqual(defaultColorSlots().map((s) => s.id));
+  });
+});
+
+describe('useRangeColoring — server sync (authenticated)', () => {
+  const makeFakeApi = (serverCells: Record<string, string[]>) => {
+    const getCells = vi.fn().mockResolvedValue(serverCells);
+    const saveCells = vi.fn().mockResolvedValue(serverCells);
+    return { api: { getCells, saveCells } as unknown as ColoringApi, getCells, saveCells };
+  };
+
+  beforeEach(() => {
+    mockUserId = 1;
+    mockAuthenticated = true;
+    localStorage.clear();
+    jest.clearAllMocks();
+  });
+
+  afterEach(() => {
+    mockAuthenticated = false;
+  });
+
+  it('loads cells from the server when it has data (and caches them locally)', async () => {
+    const { api, getCells } = makeFakeApi({ AA: ['c1'] });
+    const { result } = renderHook(() => useRangeColoring(42, api), { wrapper });
+    await waitFor(() => {
+      expect(result.current.cells).toEqual({ AA: ['c1'] });
+    });
+    expect(getCells).toHaveBeenCalledWith('42');
+    expect(JSON.parse(localStorage.getItem('poker_tool_coloring_1_42')!)).toEqual({ AA: ['c1'] });
+  });
+
+  it('migrates localStorage cells to the server when the server is empty', async () => {
+    localStorage.setItem('poker_tool_coloring_1_42', JSON.stringify({ KK: ['c1'] }));
+    const { api, saveCells } = makeFakeApi({});
+    renderHook(() => useRangeColoring(42, api), { wrapper });
+    await waitFor(() => {
+      expect(saveCells).toHaveBeenCalledWith('42', { KK: ['c1'] });
+    });
+  });
+
+  it('saves painted cells to the server (debounced) when authenticated', async () => {
+    const { api, getCells, saveCells } = makeFakeApi({});
+    const { result } = renderHook(() => useRangeColoring(42, api), { wrapper });
+    await waitFor(() => {
+      expect(getCells).toHaveBeenCalledWith('42');
+    });
+    act(() => {
+      result.current.paint('AA', ['c1']);
+    });
+    await waitFor(
+      () => {
+        expect(saveCells).toHaveBeenCalledWith('42', { AA: ['c1'] });
+      },
+      { timeout: 2000 },
+    );
+    // Toujours persisté localement aussi.
+    expect(JSON.parse(localStorage.getItem('poker_tool_coloring_1_42')!)).toEqual({ AA: ['c1'] });
+  });
+
+  it('does not call the server when anonymous', async () => {
+    mockAuthenticated = false;
+    const { api, getCells, saveCells } = makeFakeApi({ AA: ['c1'] });
+    const { result } = renderHook(() => useRangeColoring(42, api), { wrapper });
+    act(() => {
+      result.current.paint('QQ', ['c2']);
+    });
+    await new Promise((r) => setTimeout(r, 700));
+    expect(getCells).not.toHaveBeenCalled();
+    expect(saveCells).not.toHaveBeenCalled();
+    expect(result.current.cells).toEqual({ QQ: ['c2'] });
   });
 });

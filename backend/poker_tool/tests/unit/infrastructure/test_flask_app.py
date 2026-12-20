@@ -15,6 +15,12 @@ from flask import Flask
 
 from poker_tool.infrastructure.web.flask_app import FlaskApp
 from poker_tool.use_cases.answer_question import AnswerQuestion
+from poker_tool.use_cases.coloring import (
+    GetColoringCells,
+    GetColorSlots,
+    SaveColoringCells,
+    SaveColorSlots,
+)
 from poker_tool.use_cases.create_range import CreateRange
 from poker_tool.use_cases.current_user import CurrentUser
 from poker_tool.use_cases.delete_range import DeleteRange
@@ -33,6 +39,7 @@ from poker_tool.use_cases.user_stats import UserStats
 
 from ...unit.use_cases.fakes import (
     FakeAuth,
+    FakeColoringStorage,
     FakeEquityCalculator,
     FakeHandHistorySource,
     FakeRanges,
@@ -108,6 +115,11 @@ class TestFlaskApp(unittest.TestCase):
         self.global_stats = GlobalStats(self.ranges, self.users, self.sessions)
         self.user_stats = UserStats(self.users, self.ranges, self.sessions)
         self.player_tracking = PlayerTracking(FakeHandHistorySource())
+        self.coloring = FakeColoringStorage()
+        self.get_color_slots = GetColorSlots(self.coloring, self.resolve_user)
+        self.save_color_slots = SaveColorSlots(self.coloring, self.resolve_user)
+        self.get_coloring_cells = GetColoringCells(self.coloring, self.resolve_user)
+        self.save_coloring_cells = SaveColoringCells(self.coloring, self.resolve_user)
 
     def _make_app(
         self,
@@ -137,6 +149,10 @@ class TestFlaskApp(unittest.TestCase):
             global_stats=global_stats or self.global_stats,
             user_stats=user_stats or self.user_stats,
             player_tracking=player_tracking or self.player_tracking,
+            get_color_slots=self.get_color_slots,
+            save_color_slots=self.save_color_slots,
+            get_coloring_cells=self.get_coloring_cells,
+            save_coloring_cells=self.save_coloring_cells,
             table_equity=equity_calculator or FakeEquityCalculator(),
             monte_carlo_equity=FakeEquityCalculator(),
         )

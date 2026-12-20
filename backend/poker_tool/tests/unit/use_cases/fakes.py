@@ -8,6 +8,7 @@ and zero coupling to SQLAlchemy/Flask.
 
 from typing import ClassVar
 
+from poker_tool.interfaces.coloring import ColoringCells, ColoringStorage, ColorSlotDict
 from poker_tool.interfaces.equity_calculator import EquityCalculator
 from poker_tool.interfaces.hand_evaluator import HandEvaluator
 from poker_tool.interfaces.hand_history_source import HandHistorySource
@@ -142,6 +143,28 @@ class FakeAuth:
 
     def generate_token(self, user: User) -> str:
         return f"token_for_{user.id}"
+
+
+class FakeColoringStorage(ColoringStorage):
+    """In-memory ColoringStorage implementation."""
+
+    def __init__(self) -> None:
+        self.slots: dict[int, list[ColorSlotDict]] = {}
+        self.cells: dict[tuple[int, str], ColoringCells] = {}
+
+    def slots_for_user(self, user_id: int) -> list[ColorSlotDict]:
+        return [dict(s) for s in self.slots.get(user_id, [])]
+
+    def save_slots(self, user_id: int, slots: list[ColorSlotDict]) -> list[ColorSlotDict]:
+        self.slots[user_id] = [dict(s) for s in slots]
+        return self.slots_for_user(user_id)
+
+    def cells_for_user(self, user_id: int, range_key: str) -> ColoringCells:
+        return {h: list(ids) for h, ids in self.cells.get((user_id, str(range_key)), {}).items()}
+
+    def save_cells(self, user_id: int, range_key: str, cells: ColoringCells) -> ColoringCells:
+        self.cells[(user_id, str(range_key))] = {h: list(ids) for h, ids in cells.items() if ids}
+        return self.cells_for_user(user_id, range_key)
 
 
 class FakeEquityCalculator(EquityCalculator):

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthContext } from '../auth/AuthContext';
+import { ColoringApi } from '../api';
 import { useColorSlots } from '../contexts';
 import { ColorSlot } from '../types';
 
@@ -55,9 +56,10 @@ const saveCells = (
  * (useColorSlots) : identiques pour toutes les ranges.
  * @param rangeId ID de la range coloriée (null = aucune range sélectionnée).
  */
-export function useRangeColoring(rangeId: number | null) {
-  const { user } = useAuthContext();
+export function useRangeColoring(rangeId: number | null, coloringApi?: ColoringApi) {
+  const { user, isAuthenticated } = useAuthContext();
   const userId = user?.id;
+  const apiRef = useRef<ColoringApi>(coloringApi ?? new ColoringApi());
   const {
     slots,
     setSlots: setSharedSlots,
@@ -70,21 +72,82 @@ export function useRangeColoring(rangeId: number | null) {
   // Clé (user:range) pour laquelle l'état courant a été hydraté depuis le
   // stockage : évite d'écraser le localStorage avec l'état vide initial.
   const [hydratedKey, setHydratedKey] = useState<string | null>(null);
+  // Vrai dès que l'utilisateur peint/efface avant la fin de l'hydratation
+  // serveur : la réponse serveur ne doit alors plus écraser l'état local.
+  const touchedRef = useRef(false);
+  // Dernier JSON poussé vers le serveur (évite les PUT inutiles).
+  const lastSyncedRef = useRef<string | null>(null);
+  // Timer de debounce pour les PUT serveur.
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const key = rangeId == null ? null : `${userId ?? 'anon'}:${rangeId}`;
+  const isLoggedIn = isAuthenticated && userId != null;
 
   // Recharge les cellules quand l'utilisateur ou la range change.
   useEffect(() => {
     setCells(key === null ? {} : loadCells(userId, rangeId!));
     setHydratedKey(key);
+    touchedRef.current = false;
+    lastSyncedRef.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  // Persiste les cellules à chaque changement, une fois l'hydratation faite.
+  // Hydratation serveur (connecté) : les cellules du serveur priment si
+  // présentes ; sinon migration one-shot du localStorage vers le serveur.
+  useEffect(() => {
+    if (!isLoggedIn || rangeId == null) return;
+    let cancelled = false;
+    const api = apiRef.current;
+    const rangeKey = String(rangeId);
+    (async () => {
+      try {
+        const serverCells = await api.getCells(rangeKey);
+        if (cancelled || touchedRef.current) return;
+        if (Object.keys(serverCells).length > 0) {
+          lastSyncedRef.current = JSON.stringify(serverCells);
+          setCells(serverCells);
+          saveCells(serverCells, userId, rangeId);
+        } else if (localStorage.getItem(storageKey(userId, rangeId)) !== null) {
+          const localCells = loadCells(userId, rangeId);
+          lastSyncedRef.current = JSON.stringify(localCells);
+          await api.saveCells(rangeKey, localCells);
+        }
+      } catch {
+        // Serveur indisponible : on reste sur le cache localStorage.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoggedIn, key]);
+
+  // Persiste les cellules en local à chaque changement, une fois l'hydratation faite.
   useEffect(() => {
     if (rangeId == null || hydratedKey !== key) return;
     saveCells(cells, userId, rangeId);
   }, [cells, userId, rangeId, hydratedKey, key]);
+
+  // Persiste les cellules côté serveur (connecté), avec debounce pour ne pas
+  // spammer l'API pendant un glissé de peinture.
+  useEffect(() => {
+    if (!isLoggedIn || rangeId == null || hydratedKey !== key) return;
+    const json = JSON.stringify(cells);
+    if (json === lastSyncedRef.current) return;
+    lastSyncedRef.current = json;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    const api = apiRef.current;
+    const rangeKey = String(rangeId);
+    saveTimerRef.current = setTimeout(() => {
+      api.saveCells(rangeKey, cells).catch(() => {
+        // Échec réseau : le cache localStorage reste la source de repli.
+      });
+    }, 500);
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cells, isLoggedIn, rangeId, hydratedKey, key]);
 
   // Retire des cellules les slots dont les ids sont donnés.
   const purgeCells = useCallback((removedIds: Set<string>) => {
@@ -128,6 +191,7 @@ export function useRangeColoring(rangeId: number | null) {
   // couleur restante est retirée de la map.
   const paint = useCallback((hand: string, slotIds: string[]) => {
     if (slotIds.length === 0) return;
+    touchedRef.current = true;
     setCells((prev) => {
       const current = prev[hand] ?? [];
       const next = Array.from(new Set([...current, ...slotIds]));
@@ -142,6 +206,7 @@ export function useRangeColoring(rangeId: number | null) {
   }, []);
 
   const clearCell = useCallback((hand: string) => {
+    touchedRef.current = true;
     setCells((prev) => {
       if (!(hand in prev)) return prev;
       const next = { ...prev };
@@ -151,6 +216,7 @@ export function useRangeColoring(rangeId: number | null) {
   }, []);
 
   const clearAll = useCallback(() => {
+    touchedRef.current = true;
     setCells({});
   }, []);
 

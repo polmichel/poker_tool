@@ -21,6 +21,12 @@ from flask import Flask
 
 from poker_tool.infrastructure.web.flask_app import FlaskApp
 from poker_tool.use_cases.answer_question import AnswerQuestion
+from poker_tool.use_cases.coloring import (
+    GetColoringCells,
+    GetColorSlots,
+    SaveColoringCells,
+    SaveColorSlots,
+)
 from poker_tool.use_cases.create_range import CreateRange
 from poker_tool.use_cases.current_user import CurrentUser
 from poker_tool.use_cases.delete_range import DeleteRange
@@ -39,6 +45,7 @@ from poker_tool.use_cases.user_stats import UserStats
 
 from ...unit.use_cases.fakes import (
     FakeAuth,
+    FakeColoringStorage,
     FakeEquityCalculator,
     FakeHandHistorySource,
     FakeRanges,
@@ -81,7 +88,7 @@ class TestJsonErrorHandling(unittest.TestCase):
         self.end_training = EndTrainingSession(self.sessions)
         self.global_stats = GlobalStats(self.ranges, self.users, self.sessions)
         self.user_stats = UserStats(self.users, self.ranges, self.sessions)
-
+        coloring = FakeColoringStorage()
         self.flask_app = FlaskApp(
             flask_app=self.app,
             users=self.users,
@@ -103,6 +110,10 @@ class TestJsonErrorHandling(unittest.TestCase):
             global_stats=self.global_stats,
             user_stats=self.user_stats,
             player_tracking=PlayerTracking(FakeHandHistorySource()),
+            get_color_slots=GetColorSlots(coloring, self.resolve_user),
+            save_color_slots=SaveColorSlots(coloring, self.resolve_user),
+            get_coloring_cells=GetColoringCells(coloring, self.resolve_user),
+            save_coloring_cells=SaveColoringCells(coloring, self.resolve_user),
             table_equity=FakeEquityCalculator(),
             monte_carlo_equity=FakeEquityCalculator(),
         )
