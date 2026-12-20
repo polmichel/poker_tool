@@ -109,6 +109,29 @@ class TestWinamaxHandParser(unittest.TestCase):
         self.assertEqual(self.hands[1].winnings, {"Villain1": 57.0})
         self.assertEqual(self.hands[1].winnings_for("Hero"), 0.0)
 
+    def test_parses_winnings_without_parentheses_and_with_hand_description(self):
+        """Summary lines like 'and won 3370 with One pair : 2' give winnings."""
+        text = (
+            "Winamax Poker - CashGame - HandId: #2000000001-1 - Hold'em no limit (5/10) - 2024/06/02 20:00:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #1 is the button\n"
+            "Seat 1: LeL0be (500)\n"
+            "Seat 5: JeanManchsec (320)\n"
+            "*** PRE-FLOP ***\n"
+            "JeanManchsec calls 10\n"
+            "LeL0be raises 20 to 30\n"
+            "JeanManchsec calls 20\n"
+            "*** SUMMARY ***\n"
+            "Total pot 3370 | No rake\n"
+            "Board: [2d 8d 5c Ah 2c]\n"
+            "Seat 1: LeL0be (small blind) showed [Kc Th] and won 3370 with One pair : 2\n"
+            "Seat 5: JeanManchsec showed [Jd Td] and lost with One pair : 2\n"
+        )
+        hands = WinamaxHandParser().parse(text)
+        self.assertEqual(len(hands), 1)
+        self.assertEqual(hands[0].winnings, {"LeL0be": 3370.0})
+        self.assertEqual(hands[0].winnings_for("leL0be"), 3370.0)
+        self.assertEqual(hands[0].winnings_for("JeanManchsec"), 0.0)
+
     def test_parses_tournament_level_blinds(self):
         """Tournament headers expose blinds via the Level clause."""
         text = (

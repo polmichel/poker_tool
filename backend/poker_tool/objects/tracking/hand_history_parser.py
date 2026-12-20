@@ -15,7 +15,7 @@ _SEAT_RE = re.compile(r"^Seat \d+: (?P<name>.+?) \([\d.,]+\)\s*$")
 _BLIND_RE = re.compile(r"\((?P<sb>\d+(?:[.,]\d+)?)/(?P<bb>\d+(?:[.,]\d+)?)[^)]*\)")
 _SUMMARY_SEAT_RE = re.compile(
     r"^Seat \d+: (?P<name>.+?)(?: \(.*?\))?(?: showed \[.*?\])?(?: and)? (?P<result>won|lost)"
-    r"(?: \((?P<amount>[\d.,]+)\))?\s*$"
+    r"(?:\s*\(?(?P<amount>[\d.,]+)\)?)?(?:\s.*)?$"
 )
 _ACTION_RE = re.compile(
     r"^(?P<player>.+?) (?P<verb>folds|checks|calls [\d.,]+|bets [\d.,]+|raises [\d.,]+ to [\d.,]+|posts .+?)"
