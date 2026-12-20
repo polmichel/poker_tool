@@ -132,6 +132,24 @@ class TestWinamaxHandParser(unittest.TestCase):
         self.assertEqual(hands[0].winnings_for("leL0be"), 3370.0)
         self.assertEqual(hands[0].winnings_for("JeanManchsec"), 0.0)
 
+    def test_parses_seats_button_and_table_size(self):
+        """Seat numbers, button seat and table size come from the header."""
+        hand = self.hands[0]
+        self.assertEqual(hand.table_size, 6)
+        self.assertEqual(hand.button_seat, 2)
+        self.assertEqual(hand.seat_of("Hero"), 1)
+        self.assertEqual(hand.seat_of("villain2"), 3)
+        self.assertIsNone(hand.seat_of("Nobody"))
+        # Seat 1 with button on seat 2 at a 6-max table is the cutoff.
+        self.assertEqual(hand.position_offset("Hero"), 4)
+        self.assertEqual(hand.position_offset("Villain1"), 5)
+
+    def test_parses_showed_players_from_summary(self):
+        """Players who showed cards at showdown are recorded."""
+        self.assertTrue(self.hands[1].showed("Villain1"))
+        self.assertFalse(self.hands[1].showed("Hero"))
+        self.assertFalse(self.hands[0].showed("Hero"))
+
     def test_parses_tournament_level_blinds(self):
         """Tournament headers expose blinds via the Level clause."""
         text = (

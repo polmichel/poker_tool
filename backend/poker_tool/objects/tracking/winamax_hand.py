@@ -60,14 +60,22 @@ class WinamaxHand:
         players: list[str],
         actions: list[PlayerAction],
         winnings: dict[str, float],
+        table_size: int = 0,
+        button_seat: int | None = None,
+        seats: dict[str, int] | None = None,
+        showed_players: list[str] | None = None,
     ):
         self._hand_id = hand_id
         self._table = table
+        self._table_size = table_size
+        self._button_seat = button_seat
         self._small_blind = small_blind
         self._big_blind = big_blind
         self._players = tuple(players)
+        self._seats = dict(seats or {})
         self._actions = tuple(actions)
         self._winnings = dict(winnings)
+        self._showed_players = tuple(showed_players or [])
 
     @property
     def hand_id(self) -> str:
@@ -78,6 +86,16 @@ class WinamaxHand:
     def table(self) -> str:
         """Table name."""
         return self._table
+
+    @property
+    def table_size(self) -> int:
+        """Number of seats at the table (0 if unknown)."""
+        return self._table_size
+
+    @property
+    def button_seat(self) -> int | None:
+        """Seat number of the button, if known."""
+        return self._button_seat
 
     @property
     def small_blind(self) -> float:
@@ -121,3 +139,23 @@ class WinamaxHand:
             if name.lower() == needle:
                 return amount
         return 0.0
+
+    def seat_of(self, player: str) -> int | None:
+        """Seat number of the player, if known (case-insensitive)."""
+        needle = player.strip().lower()
+        for name, seat in self._seats.items():
+            if name.lower() == needle:
+                return seat
+        return None
+
+    def showed(self, player: str) -> bool:
+        """Whether the player showed cards at showdown (case-insensitive)."""
+        needle = player.strip().lower()
+        return any(p.lower() == needle for p in self._showed_players)
+
+    def position_offset(self, player: str) -> int | None:
+        """Position relative to the button: 0=SB, 1=BB, last=button."""
+        seat = self.seat_of(player)
+        if seat is None or self._button_seat is None or self._table_size <= 0:
+            return None
+        return (seat - self._button_seat - 1) % self._table_size

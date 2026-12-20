@@ -9,21 +9,31 @@ import {
   MenuItem,
   Paper,
   Select,
+  Tooltip,
   Typography,
 } from '@mui/material';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { useTracking } from '../hooks';
 
 interface StatTileProps {
   label: string;
   value: string;
   color: string;
+  info?: string;
 }
 
-const StatTile: React.FC<StatTileProps> = ({ label, value, color }) => (
+const StatTile: React.FC<StatTileProps> = ({ label, value, color, info }) => (
   <Paper sx={{ p: 2, minWidth: 160, borderLeft: `4px solid ${color}` }}>
-    <Typography variant="caption" color="text.secondary">
-      {label}
-    </Typography>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+      <Typography variant="caption" color="text.secondary">
+        {label}
+      </Typography>
+      {info && (
+        <Tooltip title={info} arrow placement="top">
+          <InfoOutlinedIcon sx={{ fontSize: 14, color: 'text.secondary', cursor: 'help' }} />
+        </Tooltip>
+      )}
+    </Box>
     <Typography variant="h6" fontWeight="bold">
       {value}
     </Typography>
@@ -32,6 +42,7 @@ const StatTile: React.FC<StatTileProps> = ({ label, value, color }) => (
 
 const formatPercent = (v: number) => `${v.toFixed(1)} %`;
 const formatNumber = (v: number) => v.toFixed(2);
+const formatNullablePercent = (v: number | null) => (v === null ? 'n/a' : formatPercent(v));
 
 const Tracking: React.FC = () => {
   const { players, selectedPlayer, playerStats, loading, error, selectPlayer } = useTracking();
@@ -82,9 +93,62 @@ const Tracking: React.FC = () => {
                 label="Mains jouées"
                 value={String(playerStats.hands_played)}
                 color="#22d3ee"
+                info="Nombre total de mains distribuées où le joueur était assis à la table."
               />
-              <StatTile label="VPIP" value={formatPercent(playerStats.vpip)} color="#a78bfa" />
-              <StatTile label="PFR" value={formatPercent(playerStats.pfr)} color="#f43f5e" />
+              <StatTile
+                label="VPIP"
+                value={formatPercent(playerStats.vpip)}
+                color="#a78bfa"
+                info="Voluntarily Put In Pot : % de mains où le joueur met volontairement de l'argent dans le pot (call, bet ou raise preflop). Un VPIP élevé = joueur loose."
+              />
+              <StatTile
+                label="PFR"
+                value={formatPercent(playerStats.pfr)}
+                color="#f43f5e"
+                info="Pre-Flop Raise : % de mains où le joueur est le premier à relancer preflop. Un PFR très inférieur au VPIP = joueur passif."
+              />
+              <StatTile
+                label="3-bet"
+                value={formatNullablePercent(playerStats.three_bet)}
+                color="#fb7185"
+                info="% de mains où le joueur sur-relance preflop après une relance adverse (3-bet), parmi les mains où il a suivi une relance."
+              />
+              <StatTile
+                label="Fold to 3-bet"
+                value={formatNullablePercent(playerStats.fold_to_three_bet)}
+                color="#f87171"
+                info="% de mains où le joueur se couche preflop après avoir investi de l'argent et fait face à un 3-bet."
+              />
+              <StatTile
+                label="C-bet"
+                value={formatNullablePercent(playerStats.cbet)}
+                color="#a78bfa"
+                info="% de fois où le joueur, agresseur preflop, mise au flop (continuation bet)."
+              />
+              <StatTile
+                label="Fold to C-bet"
+                value={formatNullablePercent(playerStats.fold_to_cbet)}
+                color="#c4b5fd"
+                info="% de fois où le joueur se couche au flop face à la mise de l'agresseur preflop."
+              />
+              <StatTile
+                label="WTSD"
+                value={formatNullablePercent(playerStats.wtsd)}
+                color="#38bdf8"
+                info="Went To ShowDown : % de mains jouées où le joueur va jusqu'à l'abattage (montre ses cartes)."
+              />
+              <StatTile
+                label="W$SD"
+                value={formatNullablePercent(playerStats.won_at_showdown)}
+                color="#7dd3fc"
+                info="Won $ at ShowDown : % de mains à l'abattage où le joueur remporte le pot."
+              />
+              <StatTile
+                label="Steal"
+                value={formatNullablePercent(playerStats.steal)}
+                color="#2dd4bf"
+                info="% de mains où le joueur ouvre preflop (première relance) depuis une position tardive (petite blind, bouton ou cutoff)."
+              />
               <StatTile
                 label="Facteur d'agression"
                 value={
@@ -93,11 +157,13 @@ const Tracking: React.FC = () => {
                     : formatNumber(playerStats.aggression_factor)
                 }
                 color="#fbbf24"
+                info="Post-flop : (mises + relances) / calls. > 1 = agressif, < 1 = passif. Infini quand le joueur ne call jamais post-flop."
               />
               <StatTile
                 label="Gains totaux"
                 value={formatNumber(playerStats.total_won)}
                 color="#10b981"
+                info="Total des jetons gagnés sur l'ensemble des mains jouées."
               />
               <StatTile
                 label="Winrate (bb/100)"
@@ -107,6 +173,7 @@ const Tracking: React.FC = () => {
                     : formatNumber(playerStats.winrate_bb_per_100)
                 }
                 color="#ec4899"
+                info="Gain net moyen en grosses blinds pour 100 mains jouées."
               />
             </Box>
           )}

@@ -10,11 +10,11 @@ import re
 from .winamax_hand import PlayerAction, WinamaxHand
 
 _HEADER_RE = re.compile(r"^Winamax Poker - .*HandId: #(?P<hand_id>\d+)")
-_TABLE_RE = re.compile(r"^Table: '(?P<table>.*)'")
-_SEAT_RE = re.compile(r"^Seat \d+: (?P<name>.+?) \([\d.,]+\)\s*$")
+_TABLE_RE = re.compile(r"^Table: '(?P<table>.*)'(?: (?P<size>\d+)-max)?(?:.*Seat #(?P<button>\d+) is the button)?\s*$")
+_SEAT_RE = re.compile(r"^Seat (?P<seat>\d+): (?P<name>.+?) \([\d.,]+\)\s*$")
 _BLIND_RE = re.compile(r"\((?P<sb>\d+(?:[.,]\d+)?)/(?P<bb>\d+(?:[.,]\d+)?)[^)]*\)")
 _SUMMARY_SEAT_RE = re.compile(
-    r"^Seat \d+: (?P<name>.+?)(?: \(.*?\))?(?: showed \[.*?\])?(?: and)? (?P<result>won|lost)"
+    r"^Seat \d+: (?P<name>.+?)(?: \(.*?\))?(?: (?P<showed>showed) \[.*?\])?(?: and)? (?P<result>won|lost)"
     r"(?:\s*\(?(?P<amount>[\d.,]+)\)?)?(?:\s.*)?$"
 )
 _ACTION_RE = re.compile(
@@ -94,11 +94,15 @@ class WinamaxHandParser:
         hand_id = header_match.group("hand_id")
 
         table = ""
+        table_size = 0
+        button_seat: int | None = None
         small_blind = 0.0
         big_blind = 0.0
         players: list[str] = []
+        seats: dict[str, int] = {}
         actions: list[PlayerAction] = []
         winnings: dict[str, float] = {}
+        showed: list[str] = []
         street: str | None = None
 
         blinds = _BLIND_RE.search(header)
@@ -126,25 +130,37 @@ class WinamaxHandParser:
                 table_match = _TABLE_RE.match(line)
                 if table_match:
                     table = table_match.group("table")
+                    if table_match.group("size"):
+                        table_size = int(table_match.group("size"))
+                    if table_match.group("button"):
+                        button_seat = int(table_match.group("button"))
                     continue
                 seat_match = _SEAT_RE.match(line)
                 if seat_match:
                     players.append(seat_match.group("name"))
+                    seats[seat_match.group("name")] = int(seat_match.group("seat"))
             elif street == "SUMMARY":
                 summary_match = _SUMMARY_SEAT_RE.match(line)
-                if summary_match and summary_match.group("result") == "won":
-                    amount = summary_match.group("amount")
-                    if amount:
-                        winnings[summary_match.group("name")] = _to_float(amount)
+                if summary_match:
+                    if summary_match.group("showed"):
+                        showed.append(summary_match.group("name"))
+                    if summary_match.group("result") == "won":
+                        amount = summary_match.group("amount")
+                        if amount:
+                            winnings[summary_match.group("name")] = _to_float(amount)
 
         return WinamaxHand(
             hand_id=hand_id,
             table=table,
+            table_size=table_size,
+            button_seat=button_seat,
             small_blind=small_blind,
             big_blind=big_blind,
             players=players,
+            seats=seats,
             actions=actions,
             winnings=winnings,
+            showed_players=showed,
         )
 
     def _parse_action(self, line: str, street: str) -> PlayerAction | None:
