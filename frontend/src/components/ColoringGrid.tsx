@@ -160,6 +160,9 @@ const ColoringGrid: React.FC<ColoringGridProps> = ({
                 const hexes = slotIds.map(slotColor).filter((c): c is string => Boolean(c));
                 const bg = cellBackground(hexes);
                 const textColor = getTextColor(hexes[0] ?? '#121821');
+                // Pas de bordure sur les cases peintes : le liseré sombre encadre
+                // chaque moitié de couleur et crée une ligne colorée parasite.
+                const border = hexes.length > 0 ? 'none' : '1px solid rgba(0, 0, 0, 0.2)';
                 return (
                   <Paper
                     key={hand}
@@ -171,7 +174,7 @@ const ColoringGrid: React.FC<ColoringGridProps> = ({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      border: '1px solid rgba(0, 0, 0, 0.2)',
+                      border,
                       cursor: 'pointer',
                       fontSize: 10,
                       fontWeight: 'bold',
