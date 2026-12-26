@@ -74,28 +74,22 @@ export const RANKS: Rank[] = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', 
 
 // Palette par défaut de l'outil de coloriage : chaque couleur a un libellé
 // (sa signification), éditable par l'utilisateur.
-export const DEFAULT_COLOR_SLOTS: ColorSlot[] = [
-  { id: 'c1', color: '#f43f5e', label: 'À revoir' },
-  { id: 'c2', color: '#f59e0b', label: 'Doute' },
-  { id: 'c3', color: '#22d3ee', label: 'Maîtrisée' },
-  { id: 'c4', color: '#a78bfa', label: 'À creuser' },
-];
+// Identifiants des slots d'action : la palette partagée ne contient que ces
+// slots (un par action), il n'y a plus de slots libres de révision.
+export const isActionSlotId = (id: string): boolean => id in ACTION_COLORS;
 
-// Nombre maximum de couleurs actives simultanément (peintes d'un coup).
-export const MAX_ACTIVE_COLOR_SLOTS = 2;
-
-// Set de couleurs partagé par défaut, commun à toutes les ranges et aux deux
-// modules (création de range + coloriste) : une slot par action (id = clé
-// d'action, pour que la légende de la création de range puisse les éditer) +
-// les slots libres de révision du coloriste.
-export const defaultColorSlots = (): ColorSlot[] => [
-  ...Object.entries(ACTION_COLORS).map(([id, color]) => ({
+// Set de couleurs partagé, commun à toutes les ranges et aux deux modules
+// (création de range + coloriste) : une seule slot par action (id = clé
+// d'action, pour que la légende de la création de range puisse les éditer).
+export const defaultColorSlots = (): ColorSlot[] =>
+  Object.entries(ACTION_COLORS).map(([id, color]) => ({
     id,
     color,
     label: ACTION_LABELS[id] || id,
-  })),
-  ...DEFAULT_COLOR_SLOTS.map((s) => ({ ...s })),
-];
+  }));
+
+// Nombre maximum de couleurs actives simultanément (peintes d'un coup).
+export const MAX_ACTIVE_COLOR_SLOTS = 2;
 
 // ID sentinel de la « range vide » du module de coloriage : grille 13x13 sans
 // range enregistrée, persistée sous sa propre clé localStorage.

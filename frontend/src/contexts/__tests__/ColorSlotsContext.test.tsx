@@ -14,7 +14,7 @@ vi.mock('../../auth/AuthContext', () => ({
   }),
 }));
 
-const SERVER_SLOTS: ColorSlot[] = [{ id: 'srv1', color: '#123456', label: 'Serveur' }];
+const SERVER_SLOTS: ColorSlot[] = [{ id: 'raise', color: '#123456', label: 'Serveur' }];
 
 const makeFakeApi = (serverSlots: ColorSlot[]) => {
   const getSlots = vi.fn().mockResolvedValue(serverSlots);
@@ -62,21 +62,21 @@ describe('ColorSlotsContext — server sync', () => {
     const { api, getSlots } = makeFakeApi(SERVER_SLOTS);
     renderProvider(api);
     await waitFor(() => {
-      expect(screen.getByTestId('slot-srv1')).toBeInTheDocument();
+      expect(screen.getByTestId('slot-raise')).toBeInTheDocument();
     });
     expect(getSlots).toHaveBeenCalled();
     expect(JSON.parse(localStorage.getItem('poker_tool_color_slots_1')!)).toEqual(SERVER_SLOTS);
   });
 
   it('migrates localStorage slots to the server when the server is empty', async () => {
-    const localSlots: ColorSlot[] = [{ id: 'loc1', color: '#abcdef', label: 'Local' }];
+    const localSlots: ColorSlot[] = [{ id: 'call', color: '#abcdef', label: 'Local' }];
     localStorage.setItem('poker_tool_color_slots_1', JSON.stringify(localSlots));
     const { api, saveSlots } = makeFakeApi([]);
     renderProvider(api);
     await waitFor(() => {
       expect(saveSlots).toHaveBeenCalledWith(localSlots);
     });
-    expect(screen.getByTestId('slot-loc1')).toBeInTheDocument();
+    expect(screen.getByTestId('slot-call')).toBeInTheDocument();
   });
 
   it('saves slot changes to the server when authenticated', async () => {
@@ -87,7 +87,7 @@ describe('ColorSlotsContext — server sync', () => {
     });
     fireEvent.click(screen.getByTestId('rename-first'));
     await waitFor(() => {
-      expect(saveSlots).toHaveBeenCalledWith([{ id: 'srv1', color: '#123456', label: 'Renommé' }]);
+      expect(saveSlots).toHaveBeenCalledWith([{ id: 'raise', color: '#123456', label: 'Renommé' }]);
     });
   });
 
@@ -100,6 +100,6 @@ describe('ColorSlotsContext — server sync', () => {
     expect(getSlots).not.toHaveBeenCalled();
     expect(saveSlots).not.toHaveBeenCalled();
     // Les slots par défaut locaux sont utilisés.
-    expect(screen.getByTestId('slot-c1')).toBeInTheDocument();
+    expect(screen.getByTestId('slot-open')).toBeInTheDocument();
   });
 });

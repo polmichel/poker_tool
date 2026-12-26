@@ -39,55 +39,57 @@ describe('useRangeColoring hook', () => {
   it('paint adds slot ids to a hand and deduplicates on repaint', () => {
     const { result } = renderColoring(42);
     act(() => {
-      result.current.paint('AA', ['c1']);
+      result.current.paint('AA', ['open']);
     });
     act(() => {
-      result.current.paint('AA', ['c1', 'c2']);
+      result.current.paint('AA', ['open', 'call']);
     });
-    expect(result.current.cells['AA']).toEqual(['c1', 'c2']);
+    expect(result.current.cells['AA']).toEqual(['open', 'call']);
   });
 
   it('painting several hands keeps them independent', () => {
     const { result } = renderColoring(42);
     act(() => {
-      result.current.paint('AA', ['c1']);
-      result.current.paint('KK', ['c2', 'c3']);
+      result.current.paint('AA', ['open']);
+      result.current.paint('KK', ['call', 'raise']);
     });
-    expect(result.current.cells['AA']).toEqual(['c1']);
-    expect(result.current.cells['KK']).toEqual(['c2', 'c3']);
+    expect(result.current.cells['AA']).toEqual(['open']);
+    expect(result.current.cells['KK']).toEqual(['call', 'raise']);
   });
 
   it('persists the coloring to localStorage keyed by user and range', () => {
     const { result } = renderColoring(42);
     act(() => {
-      result.current.paint('AKs', ['c1']);
+      result.current.paint('AKs', ['open']);
     });
     const raw = localStorage.getItem('poker_tool_coloring_1_42');
     expect(raw).not.toBeNull();
-    expect(JSON.parse(raw!)['AKs']).toEqual(['c1']);
+    expect(JSON.parse(raw!)['AKs']).toEqual(['open']);
   });
 
   it('restores the coloring from localStorage on next load', () => {
     const { result } = renderColoring(42);
     act(() => {
-      result.current.paint('QQ', ['c2']);
-      result.current.updateSlot('c2', { label: 'Douteux' });
+      result.current.paint('QQ', ['call']);
+      result.current.updateSlot('call', { label: 'Douteux' });
     });
     const { result: result2 } = renderColoring(42);
-    expect(result2.current.cells['QQ']).toEqual(['c2']);
-    expect(result2.current.slots.find((s) => s.id === 'c2')?.label).toBe('Douteux');
+    expect(result2.current.cells['QQ']).toEqual(['call']);
+    expect(result2.current.slots.find((s) => s.id === 'call')?.label).toBe('Douteux');
     // Les slots sont persistés une fois, dans la clé globale partagée.
     const slotsRaw = localStorage.getItem('poker_tool_color_slots_1');
-    expect(JSON.parse(slotsRaw!).find((s: { id: string }) => s.id === 'c2').label).toBe('Douteux');
+    expect(JSON.parse(slotsRaw!).find((s: { id: string }) => s.id === 'call').label).toBe(
+      'Douteux',
+    );
   });
 
   it('shares the slot set across ranges (edit visible from another range)', () => {
     const { result } = renderColoring(1);
     act(() => {
-      result.current.updateSlot('c1', { label: 'Commun' });
+      result.current.updateSlot('open', { label: 'Commun' });
     });
     const { result: other } = renderColoring(2);
-    expect(other.current.slots.find((s) => s.id === 'c1')?.label).toBe('Commun');
+    expect(other.current.slots.find((s) => s.id === 'open')?.label).toBe('Commun');
     // Les slots ne sont plus persistés par range : la clé de la range 2 ne
     // contient que les cellules, jamais de liste de slots.
     const range2Raw = localStorage.getItem('poker_tool_coloring_1_2');
@@ -97,7 +99,7 @@ describe('useRangeColoring hook', () => {
   it('keeps colorings of different ranges separate', () => {
     const { result } = renderColoring(1);
     act(() => {
-      result.current.paint('AA', ['c1']);
+      result.current.paint('AA', ['open']);
     });
     const { result: other } = renderColoring(2);
     expect(other.current.cells).toEqual({});
@@ -106,32 +108,32 @@ describe('useRangeColoring hook', () => {
   it('does not clobber stored data with the empty initial state', () => {
     localStorage.setItem(
       'poker_tool_coloring_1_7',
-      JSON.stringify({ slots: defaultColorSlots(), cells: { AA: ['c3'] } }),
+      JSON.stringify({ slots: defaultColorSlots(), cells: { AA: ['raise'] } }),
     );
     const { result } = renderColoring(7);
-    expect(result.current.cells['AA']).toEqual(['c3']);
+    expect(result.current.cells['AA']).toEqual(['raise']);
     const raw = localStorage.getItem('poker_tool_coloring_1_7');
-    expect(JSON.parse(raw!)['AA']).toEqual(['c3']);
+    expect(JSON.parse(raw!)['AA']).toEqual(['raise']);
   });
 
   it('clearCell removes a single hand', () => {
     const { result } = renderColoring(42);
     act(() => {
-      result.current.paint('AA', ['c1']);
-      result.current.paint('KK', ['c2']);
+      result.current.paint('AA', ['open']);
+      result.current.paint('KK', ['call']);
     });
     act(() => {
       result.current.clearCell('AA');
     });
     expect(result.current.cells['AA']).toBeUndefined();
-    expect(result.current.cells['KK']).toEqual(['c2']);
+    expect(result.current.cells['KK']).toEqual(['call']);
   });
 
   it('clearAll empties all cells but keeps slots', () => {
     const { result } = renderColoring(42);
     act(() => {
-      result.current.paint('AA', ['c1']);
-      result.current.paint('KK', ['c2']);
+      result.current.paint('AA', ['open']);
+      result.current.paint('KK', ['call']);
     });
     act(() => {
       result.current.clearAll();
@@ -164,7 +166,7 @@ describe('useRangeColoring hook', () => {
       initialProps: { id: 42 as number | null },
     });
     act(() => {
-      result.current.paint('AA', ['c1']);
+      result.current.paint('AA', ['open']);
     });
     rerender({ id: null });
     expect(result.current.cells).toEqual({});
@@ -191,21 +193,21 @@ describe('useRangeColoring — server sync (authenticated)', () => {
   });
 
   it('loads cells from the server when it has data (and caches them locally)', async () => {
-    const { api, getCells } = makeFakeApi({ AA: ['c1'] });
+    const { api, getCells } = makeFakeApi({ AA: ['open'] });
     const { result } = renderHook(() => useRangeColoring(42, api), { wrapper });
     await waitFor(() => {
-      expect(result.current.cells).toEqual({ AA: ['c1'] });
+      expect(result.current.cells).toEqual({ AA: ['open'] });
     });
     expect(getCells).toHaveBeenCalledWith('42');
-    expect(JSON.parse(localStorage.getItem('poker_tool_coloring_1_42')!)).toEqual({ AA: ['c1'] });
+    expect(JSON.parse(localStorage.getItem('poker_tool_coloring_1_42')!)).toEqual({ AA: ['open'] });
   });
 
   it('migrates localStorage cells to the server when the server is empty', async () => {
-    localStorage.setItem('poker_tool_coloring_1_42', JSON.stringify({ KK: ['c1'] }));
+    localStorage.setItem('poker_tool_coloring_1_42', JSON.stringify({ KK: ['open'] }));
     const { api, saveCells } = makeFakeApi({});
     renderHook(() => useRangeColoring(42, api), { wrapper });
     await waitFor(() => {
-      expect(saveCells).toHaveBeenCalledWith('42', { KK: ['c1'] });
+      expect(saveCells).toHaveBeenCalledWith('42', { KK: ['open'] });
     });
   });
 
@@ -216,28 +218,28 @@ describe('useRangeColoring — server sync (authenticated)', () => {
       expect(getCells).toHaveBeenCalledWith('42');
     });
     act(() => {
-      result.current.paint('AA', ['c1']);
+      result.current.paint('AA', ['open']);
     });
     await waitFor(
       () => {
-        expect(saveCells).toHaveBeenCalledWith('42', { AA: ['c1'] });
+        expect(saveCells).toHaveBeenCalledWith('42', { AA: ['open'] });
       },
       { timeout: 2000 },
     );
     // Toujours persisté localement aussi.
-    expect(JSON.parse(localStorage.getItem('poker_tool_coloring_1_42')!)).toEqual({ AA: ['c1'] });
+    expect(JSON.parse(localStorage.getItem('poker_tool_coloring_1_42')!)).toEqual({ AA: ['open'] });
   });
 
   it('does not call the server when anonymous', async () => {
     mockAuthenticated = false;
-    const { api, getCells, saveCells } = makeFakeApi({ AA: ['c1'] });
+    const { api, getCells, saveCells } = makeFakeApi({ AA: ['open'] });
     const { result } = renderHook(() => useRangeColoring(42, api), { wrapper });
     act(() => {
-      result.current.paint('QQ', ['c2']);
+      result.current.paint('QQ', ['call']);
     });
     await new Promise((r) => setTimeout(r, 700));
     expect(getCells).not.toHaveBeenCalled();
     expect(saveCells).not.toHaveBeenCalled();
-    expect(result.current.cells).toEqual({ QQ: ['c2'] });
+    expect(result.current.cells).toEqual({ QQ: ['call'] });
   });
 });
