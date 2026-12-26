@@ -236,8 +236,6 @@ const Equity: React.FC = () => {
                 editing={paletteEditor.editing}
                 onToggleActive={toggleSlot}
                 onSlotChange={paletteEditor.draftSlotChange}
-                onAddSlot={paletteEditor.draftAddSlot}
-                onRemoveSlot={paletteEditor.draftRemoveSlot}
                 onStartEditing={paletteEditor.startEditing}
                 onSave={paletteEditor.saveEditing}
                 onCancelEditing={paletteEditor.cancelEditing}

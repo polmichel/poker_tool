@@ -38,8 +38,8 @@ export interface ColoringPaletteProps {
   editing?: boolean;
   onToggleActive: (slotId: string) => void;
   onSlotChange: (slotId: string, patch: Partial<Pick<ColorSlot, 'color' | 'label'>>) => void;
-  onAddSlot: () => void;
-  onRemoveSlot: (slotId: string) => void;
+  onAddSlot?: () => void;
+  onRemoveSlot?: (slotId: string) => void;
   onStartEditing?: () => void;
   onSave?: () => void;
   onCancelEditing?: () => void;

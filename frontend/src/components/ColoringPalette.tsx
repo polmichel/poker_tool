@@ -133,7 +133,7 @@ const ColoringPalette: React.FC<ColoringPaletteProps> = ({
                 {slot.label || 'Sans nom'}
               </Typography>
             )}
-            {editing && (
+            {editing && onRemoveSlot && (
               <Tooltip title="Supprimer cette couleur">
                 <IconButton
                   size="small"
@@ -152,15 +152,17 @@ const ColoringPalette: React.FC<ColoringPaletteProps> = ({
       })}
       {editing ? (
         <Box sx={{ display: 'flex', gap: 1, mt: 1, alignItems: 'center' }}>
-          <Button
-            size="small"
-            startIcon={<AddIcon />}
-            onClick={onAddSlot}
-            data-testid="palette-add-slot"
-            sx={{ textTransform: 'none' }}
-          >
-            Ajouter une couleur
-          </Button>
+          {onAddSlot && (
+            <Button
+              size="small"
+              startIcon={<AddIcon />}
+              onClick={onAddSlot}
+              data-testid="palette-add-slot"
+              sx={{ textTransform: 'none' }}
+            >
+              Ajouter une couleur
+            </Button>
+          )}
           <Button
             size="small"
             variant="contained"

@@ -300,8 +300,6 @@ const RangeEditor: React.FC = () => {
           editing={paletteEditor.editing}
           onToggleActive={handleToggleSlot}
           onSlotChange={paletteEditor.draftSlotChange}
-          onAddSlot={paletteEditor.draftAddSlot}
-          onRemoveSlot={paletteEditor.draftRemoveSlot}
           onStartEditing={paletteEditor.startEditing}
           onSave={paletteEditor.saveEditing}
           onCancelEditing={paletteEditor.cancelEditing}

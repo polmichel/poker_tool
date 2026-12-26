@@ -20,7 +20,7 @@ import React, {
 import { useAuthContext } from '../auth/AuthContext';
 import { ColoringApi } from '../api';
 import { ActionType, ColorSlot } from '../types';
-import { COLOR_SLOT_CYCLE, defaultColorSlots } from '../utils/constants';
+import { COLOR_SLOT_CYCLE, defaultColorSlots, isActionSlotId } from '../utils/constants';
 import { getActionColor, getActionLabel } from '../utils/helpers';
 
 const storageKey = (userId: number | undefined) => `poker_tool_color_slots_${userId ?? 'anon'}`;
@@ -29,20 +29,25 @@ const legacyPrefix = (userId: number | undefined) => `poker_tool_coloring_${user
 
 // Charge les slots globaux ; si absents, migre ceux d'une ancienne entrée de
 // coloriage par range (les slots étaient persistés par range avant d'être
-// partagés), sinon part des défauts.
+// partagés), sinon part des défauts. Seuls les slots d'action sont conservés :
+// la palette partagée ne contient qu'un seul set de couleurs, celui des ranges.
+const onlyActionSlots = (slots: ColorSlot[]): ColorSlot[] =>
+  slots.filter((s) => isActionSlotId(s.id));
+
 const loadSlots = (userId: number | undefined): ColorSlot[] => {
   try {
     const raw = localStorage.getItem(storageKey(userId));
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed))
+        return onlyActionSlots(parsed.filter((s) => s && typeof s.id === 'string'));
     }
     const prefix = legacyPrefix(userId);
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith(prefix)) {
         const legacy = JSON.parse(localStorage.getItem(key) ?? 'null');
-        if (legacy && Array.isArray(legacy.slots)) return legacy.slots;
+        if (legacy && Array.isArray(legacy.slots)) return onlyActionSlots(legacy.slots);
       }
     }
   } catch {
@@ -113,8 +118,9 @@ export const ColorSlotsProvider: React.FC<{
         const serverSlots = await api.getSlots();
         if (cancelled) return;
         if (serverSlots.length > 0) {
-          lastSyncedRef.current = JSON.stringify(serverSlots);
-          setSlotsState(serverSlots);
+          const actionSlots = onlyActionSlots(serverSlots);
+          lastSyncedRef.current = JSON.stringify(actionSlots);
+          setSlotsState(actionSlots);
           setHydratedKey(key);
         } else if (localStorage.getItem(storageKey(userId)) !== null) {
           const localSlots = loadSlots(userId);
