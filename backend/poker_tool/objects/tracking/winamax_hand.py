@@ -140,6 +140,36 @@ class WinamaxHand:
                 return amount
         return 0.0
 
+    def invested_for(self, player: str) -> float:
+        """Total chips the player put into the pot in this hand.
+
+        Rebuilt from the action amounts: calls/bets/posts add their amount,
+        a raise adds only the marginal part above what the player already
+        invested on the current street ("raises 20 to 30" after a 10 post
+        invests 20 more).
+        """
+        needle = player.strip().lower()
+        invested = 0.0
+        street: str | None = None
+        contributed_on_street = 0.0
+        for action in self._actions:
+            if action.street != street:
+                street = action.street
+                contributed_on_street = 0.0
+            if action.player.lower() != needle or action.amount is None:
+                continue
+            if action.verb in ("post", "call", "bet"):
+                invested += action.amount
+                contributed_on_street += action.amount
+            elif action.verb == "raise":
+                invested += action.amount - contributed_on_street
+                contributed_on_street = action.amount
+        return invested
+
+    def net_for(self, player: str) -> float:
+        """Net result of the player in this hand (winnings minus invested)."""
+        return self.winnings_for(player) - self.invested_for(player)
+
     def seat_of(self, player: str) -> int | None:
         """Seat number of the player, if known (case-insensitive)."""
         needle = player.strip().lower()

@@ -33,9 +33,9 @@ class TestPlayerTracker(unittest.TestCase):
         self.assertIsNone(self.hero.aggression_factor)
 
     def test_total_won_and_winrate(self):
-        """Hero won 185.25 chips on a 10 BB big blind over 2 hands."""
-        self.assertAlmostEqual(self.hero.total_won, 185.25)
-        self.assertAlmostEqual(self.hero.winrate_bb_per_100, 185.25 / 10 / 2 * 100)
+        """Hero's net is -19.75 chips (195 invested and 185.25 won on hand 1, 10 lost on hand 2)."""
+        self.assertAlmostEqual(self.hero.total_won, -19.75)
+        self.assertAlmostEqual(self.hero.winrate_bb_per_100, -19.75 / 10 / 2 * 100)
 
     def test_villain_stats(self):
         """Villain1 called preflop twice, called once and bet once post-flop."""
@@ -44,7 +44,7 @@ class TestPlayerTracker(unittest.TestCase):
         self.assertEqual(villain.vpip, 100.0)
         self.assertEqual(villain.pfr, 0.0)
         self.assertAlmostEqual(villain.aggression_factor, 1.0)
-        self.assertAlmostEqual(villain.total_won, 57.0)
+        self.assertAlmostEqual(villain.total_won, -48.0)
 
     def test_unknown_player_gets_zero_stats(self):
         """A player absent from the histories gets zeroed stats."""
@@ -63,8 +63,8 @@ class TestPlayerTracker(unittest.TestCase):
                 "vpip": 100.0,
                 "pfr": 50.0,
                 "aggression_factor": None,
-                "total_won": 185.25,
-                "winrate_bb_per_100": 926.25,
+                "total_won": -19.75,
+                "winrate_bb_per_100": -98.75,
                 "three_bet": None,
                 "fold_to_three_bet": None,
                 "cbet": 100.0,
@@ -110,6 +110,107 @@ class TestPlayerTracker(unittest.TestCase):
         self.assertEqual(hero.fold_to_three_bet, 100.0)
         villain2 = PlayerTracker().stats_for("Villain2", hands)
         self.assertEqual(villain2.three_bet, 100.0)
+
+    def test_vpip_pfr_counted_once_per_hand(self):
+        """A player who raises then calls a 3-bet has VPIP/PFR of 100%, not 200%."""
+        text = (
+            "Winamax Poker - CashGame - HandId: #4000000002-1 - Hold'em no limit (5/10) - 2024/06/03 20:10:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #6 is the button\n"
+            "Seat 4: Hero (500)\n"
+            "Seat 5: Villain1 (320)\n"
+            "Seat 6: Villain2 (410)\n"
+            "*** PRE-FLOP ***\n"
+            "Villain1 raises 20 to 30\n"
+            "Hero raises 60 to 90\n"
+            "Villain1 calls 60\n"
+            "*** SUMMARY ***\n"
+            "Total pot 270 | Rake 13\n"
+        )
+        hands = WinamaxHandParser().parse(text)
+        hero = PlayerTracker().stats_for("Hero", hands)
+        self.assertEqual(hero.hands_played, 1)
+        self.assertEqual(hero.vpip, 100.0)
+        self.assertEqual(hero.pfr, 100.0)
+        self.assertEqual(hero.three_bet, 100.0)
+
+    def test_three_bet_opportunity_counted_when_folding_to_open_raise(self):
+        """Folding to an open raise is a 3-bet opportunity (3-bet% = 0/1)."""
+        text = (
+            "Winamax Poker - CashGame - HandId: #4000000003-1 - Hold'em no limit (5/10) - 2024/06/03 20:20:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #6 is the button\n"
+            "Seat 4: Hero (500)\n"
+            "Seat 5: Villain1 (320)\n"
+            "Seat 6: Villain2 (410)\n"
+            "*** PRE-FLOP ***\n"
+            "Villain1 raises 20 to 30\n"
+            "Hero folds\n"
+            "*** SUMMARY ***\n"
+            "Total pot 30 | Rake 1\n"
+        )
+        hands = WinamaxHandParser().parse(text)
+        hero = PlayerTracker().stats_for("Hero", hands)
+        self.assertEqual(hero.three_bet, 0.0)
+        self.assertIsNone(hero.fold_to_three_bet)
+
+    def test_steal_uses_hands_from_steal_positions_as_denominator(self):
+        """Steal% = steals / hands played from SB/BTN/CO, not / total hands."""
+        base = (
+            "Winamax Poker - CashGame - HandId: #{hand_id}-1 - Hold'em no limit (5/10) - 2024/06/03 20:00:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #{button} is the button\n"
+            "Seat 1: Hero (500)\n"
+            "Seat 2: Villain1 (320)\n"
+            "Seat 3: Villain2 (410)\n"
+            "Seat 4: Villain3 (410)\n"
+            "Seat 5: Villain4 (410)\n"
+            "Seat 6: Villain5 (410)\n"
+            "*** PRE-FLOP ***\n"
+            "{action}\n"
+            "*** SUMMARY ***\n"
+            "Total pot 10 | Rake 0\n"
+        )
+        # Hand 1: button seat 6 -> Hero (seat 1) is the small blind, Hero opens (steal).
+        # Hand 2: button seat 4 -> Hero (seat 1) is early position (not a steal seat), Hero folds.
+        text = base.format(hand_id=4000000004, button=6, action="Hero raises 20 to 30") + base.format(
+            hand_id=4000000005, button=4, action="Hero folds"
+        )
+        hands = WinamaxHandParser().parse(text)
+        hero = PlayerTracker().stats_for("Hero", hands)
+        self.assertEqual(hero.hands_played, 2)
+        self.assertEqual(hero.steal, 100.0)
+
+    def test_winrate_uses_net_result_and_known_blinds_only(self):
+        """Losses are subtracted and hands without blinds are excluded from the winrate."""
+        with_blinds = (
+            "Winamax Poker - CashGame - HandId: #4000000006-1 - Hold'em no limit (5/10) - 2024/06/03 20:30:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #6 is the button\n"
+            "Seat 4: Hero (500)\n"
+            "Seat 5: Villain1 (320)\n"
+            "*** PRE-FLOP ***\n"
+            "Hero raises 20 to 30\n"
+            "Villain1 calls 20\n"
+            "*** FLOP *** [2h 7c Qd]\n"
+            "Villain1 checks\n"
+            "Hero bets 45\n"
+            "Villain1 folds\n"
+            "*** SUMMARY ***\n"
+            "Total pot 75 | Rake 3\n"
+            "Seat 4: Hero won (72)\n"
+        )
+        without_blinds = (
+            "Winamax Poker - CashGame - HandId: #4000000007-1 - Hold'em no limit - 2024/06/03 20:40:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #6 is the button\n"
+            "Seat 4: Hero (500)\n"
+            "Seat 5: Villain1 (320)\n"
+            "*** PRE-FLOP ***\n"
+            "Hero folds\n"
+            "*** SUMMARY ***\n"
+            "Total pot 0 | Rake 0\n"
+        )
+        hands = WinamaxHandParser().parse(with_blinds + without_blinds)
+        hero = PlayerTracker().stats_for("Hero", hands)
+        # Hand 1 net: 72 won - 75 invested = -3. Hand 2 net: 0 (no blinds parsed -> no bb).
+        self.assertAlmostEqual(hero.total_won, -3.0)
+        self.assertAlmostEqual(hero.winrate_bb_per_100, -3.0 / 10 * 100)
 
 
 if __name__ == "__main__":

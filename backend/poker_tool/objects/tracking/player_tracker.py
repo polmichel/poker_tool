@@ -1,8 +1,8 @@
 """
 Player tracker: aggregates tracking stats over parsed hands (Elegant Objects).
 
-Pure domain object: computes VPIP, PFR, aggression factor and winrate
-from WinamaxHand objects. No I/O.
+Pure domain object: computes VPIP, PFR, 3-bet, c-bet, WTSD, steal,
+aggression factor, net result and winrate from WinamaxHand objects. No I/O.
 """
 
 from collections.abc import Iterable
@@ -29,7 +29,7 @@ class PlayerTracker:
         calls = 0
         total_won = 0.0
         bb_won = 0.0
-        blinds_known = False
+        hands_with_blinds = 0
         three_bet_opp = 0
         three_bet_made = 0
         fold_to_3bet_opp = 0
@@ -40,35 +40,38 @@ class PlayerTracker:
         fold_to_cbet = 0
         wtsd_count = 0
         wsd_won = 0
+        steal_opp = 0
         steal_count = 0
 
         for hand in played:
-            for action in hand.actions_for(player):
-                if action.street == "PREFLOP":
-                    if action.verb in ("call", "bet", "raise"):
-                        vpip_count += 1
-                    if action.verb == "raise":
-                        pfr_count += 1
-                elif action.street in _POSTFLOP_STREETS:
+            player_preflop = hand.actions_for(player)
+            if any(a.street == "PREFLOP" and a.verb in ("call", "bet", "raise") for a in player_preflop):
+                vpip_count += 1
+            if any(a.street == "PREFLOP" and a.verb == "raise" for a in player_preflop):
+                pfr_count += 1
+            for action in player_preflop:
+                if action.street in _POSTFLOP_STREETS:
                     if action.verb in ("bet", "raise"):
                         aggressive += 1
                     elif action.verb == "call":
                         calls += 1
-            total_won += hand.winnings_for(player)
+            total_won += hand.net_for(player)
             if hand.big_blind > 0:
-                blinds_known = True
-                bb_won += hand.winnings_for(player) / hand.big_blind
+                hands_with_blinds += 1
+                bb_won += hand.net_for(player) / hand.big_blind
 
             preflop = [a for a in hand.actions if a.street == "PREFLOP"]
-            player_preflop = hand.actions_for(player)
             raises = 0
             invested = False
+            player_acted = False
+            player_folded_preflop = False
             for action in preflop:
                 is_player = action.player.strip().lower() == player.strip().lower()
                 if action.verb == "raise":
                     if is_player:
-                        if raises >= 1:
+                        if not player_acted and raises >= 1:
                             three_bet_opp += 1
+                        if raises >= 1:
                             three_bet_made += 1
                         if raises == 0:
                             offset = hand.position_offset(player)
@@ -84,17 +87,27 @@ class PlayerTracker:
                             ):
                                 steal_count += 1
                         invested = True
+                        player_acted = True
                     raises += 1
-                elif is_player and action.verb == "call":
-                    if raises >= 1:
-                        three_bet_opp += 1
-                    invested = True
+                elif is_player:
+                    if action.verb in ("call", "bet"):
+                        if not player_acted and raises >= 1:
+                            three_bet_opp += 1
+                        invested = True
+                    elif action.verb == "fold":
+                        if not player_acted and raises >= 1:
+                            three_bet_opp += 1
+                        if invested and raises >= 2:
+                            fold_to_3bet_opp += 1
+                            fold_to_3bet += 1
+                        player_folded_preflop = True
+                    player_acted = True
+
+            offset = hand.position_offset(player)
+            if offset is not None and hand.table_size > 0 and offset in (0, hand.table_size - 2, hand.table_size - 1):
+                steal_opp += 1
 
             last_raiser = next((a.player for a in reversed(preflop) if a.verb == "raise"), None)
-            player_folded_preflop = any(a.verb == "fold" for a in player_preflop)
-            if player_folded_preflop and invested and raises >= 2:
-                fold_to_3bet_opp += 1
-                fold_to_3bet += 1
 
             flop = [a for a in hand.actions if a.street == "FLOP"]
             if flop and last_raiser is not None:
@@ -129,7 +142,7 @@ class PlayerTracker:
             aggression_factor: float | None = aggressive / calls
         else:
             aggression_factor = None if aggressive > 0 else 0.0
-        winrate = bb_won / total * 100 if blinds_known else None
+        winrate = bb_won / hands_with_blinds * 100 if hands_with_blinds > 0 else None
 
         def percent(part: int, whole: int) -> float | None:
             return 100.0 * part / whole if whole > 0 else None
@@ -148,5 +161,5 @@ class PlayerTracker:
             fold_to_cbet=percent(fold_to_cbet, fold_to_cbet_opp),
             wtsd=percent(wtsd_count, total),
             won_at_showdown=percent(wsd_won, wtsd_count),
-            steal=percent(steal_count, total),
+            steal=percent(steal_count, steal_opp),
         )
