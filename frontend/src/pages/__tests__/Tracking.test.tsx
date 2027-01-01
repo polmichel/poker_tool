@@ -82,6 +82,21 @@ describe('Tracking page', () => {
     expect(screen.getByText('n/a')).toBeInTheDocument();
   });
 
+  it('displays units for chips and winrate', () => {
+    render(<Tracking />);
+    expect(screen.getByText('185,25 jetons')).toBeInTheDocument();
+    expect(screen.getByText('926.25 bb/100')).toBeInTheDocument();
+  });
+
+  it('shows erreur for non-finite stat values', () => {
+    mockHookState.playerStats = makePlayerTrackingStats({
+      vpip: Number.NaN,
+      total_won: Number.POSITIVE_INFINITY,
+    });
+    render(<Tracking />);
+    expect(screen.getAllByText('erreur').length).toBe(2);
+  });
+
   it('shows an info alert when no player is detected', () => {
     mockHookState = { ...mockHookState, players: [], playerStats: null, loading: false };
     render(<Tracking />);

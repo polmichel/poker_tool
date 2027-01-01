@@ -178,6 +178,44 @@ class TestWinamaxHandParser(unittest.TestCase):
         self.assertEqual(len(hand.actions_for("HERO")), 3)
         self.assertEqual(hand.winnings_for("hErO"), 185.25)
 
+    def test_invested_and_net_on_sample_hands(self):
+        """Invested is rebuilt from action amounts; net = winnings - invested."""
+        first, second = self.hands
+        # Hero: raise to 30 + bet 45 + bet 120 = 195 invested, won 185.25.
+        self.assertAlmostEqual(first.invested_for("Hero"), 195.0)
+        self.assertAlmostEqual(first.net_for("Hero"), 185.25 - 195.0)
+        # Hero: called 10 and folded on the turn.
+        self.assertAlmostEqual(second.invested_for("Hero"), 10.0)
+        self.assertAlmostEqual(second.net_for("Hero"), -10.0)
+        # Villain1: call 20 + call 45 on hand 1, call 10 + bet 30 on hand 2.
+        self.assertAlmostEqual(first.invested_for("Villain1"), 65.0)
+        self.assertAlmostEqual(first.net_for("Villain1"), -65.0)
+        self.assertAlmostEqual(second.invested_for("Villain1"), 40.0)
+        self.assertAlmostEqual(second.net_for("Villain1"), 17.0)
+
+    def test_invested_counts_only_the_marginal_part_of_a_raise(self):
+        """A raise 'to X' after a blind post invests X minus what was already in."""
+        text = (
+            "Winamax Poker - CashGame - HandId: #3000000001-1 - Hold'em no limit (5/10) - 2024/06/02 20:00:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #1 is the button\n"
+            "Seat 4: Hero (500)\n"
+            "Seat 5: Villain1 (320)\n"
+            "*** PRE-FLOP ***\n"
+            "Hero posts small blind 5\n"
+            "Villain1 posts big blind 10\n"
+            "Hero raises 20 to 30\n"
+            "Villain1 folds\n"
+            "*** SUMMARY ***\n"
+            "Total pot 30 | Rake 1\n"
+            "Seat 4: Hero won (29)\n"
+        )
+        hand = WinamaxHandParser().parse(text)[0]
+        # Hero invested 30 total (5 posted + 25 marginal on the raise), not 5 + 30.
+        self.assertAlmostEqual(hand.invested_for("Hero"), 30.0)
+        self.assertAlmostEqual(hand.net_for("Hero"), 29.0 - 30.0)
+        self.assertAlmostEqual(hand.invested_for("Villain1"), 10.0)
+        self.assertAlmostEqual(hand.net_for("Villain1"), -10.0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -65,7 +65,7 @@ class PlayerStats:
 
     @property
     def total_won(self) -> float:
-        """Total chips won."""
+        """Net chips won (winnings minus chips invested)."""
         return self._total_won
 
     @property
@@ -105,7 +105,7 @@ class PlayerStats:
 
     @property
     def steal(self) -> float | None:
-        """Steal attempt percentage (first preflop raise from SB/BTN/CO)."""
+        """Steal attempts over hands played from SB/BTN/CO; None if never in those seats."""
         return self._steal
 
     @staticmethod

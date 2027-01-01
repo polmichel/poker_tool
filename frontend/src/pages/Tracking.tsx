@@ -40,9 +40,17 @@ const StatTile: React.FC<StatTileProps> = ({ label, value, color, info }) => (
   </Paper>
 );
 
-const formatPercent = (v: number) => `${v.toFixed(1)} %`;
-const formatNumber = (v: number) => v.toFixed(2);
+const isFiniteNumber = (v: number): boolean => Number.isFinite(v);
+
+const formatPercent = (v: number) => (isFiniteNumber(v) ? `${v.toFixed(1)} %` : 'erreur');
+const formatNumber = (v: number) => (isFiniteNumber(v) ? v.toFixed(2) : 'erreur');
 const formatNullablePercent = (v: number | null) => (v === null ? 'n/a' : formatPercent(v));
+const formatChips = (v: number) =>
+  isFiniteNumber(v)
+    ? `${v.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} jetons`
+    : 'erreur';
+const formatWinrate = (v: number | null) =>
+  v === null ? 'n/a' : isFiniteNumber(v) ? `${v.toFixed(2)} bb/100` : 'erreur';
 
 const Tracking: React.FC = () => {
   const { players, selectedPlayer, playerStats, loading, error, selectPlayer } = useTracking();
@@ -147,7 +155,7 @@ const Tracking: React.FC = () => {
                 label="Steal"
                 value={formatNullablePercent(playerStats.steal)}
                 color="#2dd4bf"
-                info="% de mains où le joueur ouvre preflop (première relance) depuis une position tardive (petite blind, bouton ou cutoff)."
+                info="% de mains où le joueur ouvre preflop (première relance) depuis une position tardive (petite blind, bouton ou cutoff), parmi les mains jouées depuis ces positions."
               />
               <StatTile
                 label="Facteur d'agression"
@@ -161,19 +169,15 @@ const Tracking: React.FC = () => {
               />
               <StatTile
                 label="Gains totaux"
-                value={formatNumber(playerStats.total_won)}
+                value={formatChips(playerStats.total_won)}
                 color="#10b981"
-                info="Total des jetons gagnés sur l'ensemble des mains jouées."
+                info="Gain net sur l'ensemble des mains jouées (jetons gagnés - jetons investis), en jetons."
               />
               <StatTile
                 label="Winrate (bb/100)"
-                value={
-                  playerStats.winrate_bb_per_100 === null
-                    ? 'n/a'
-                    : formatNumber(playerStats.winrate_bb_per_100)
-                }
+                value={formatWinrate(playerStats.winrate_bb_per_100)}
                 color="#ec4899"
-                info="Gain net moyen en grosses blinds pour 100 mains jouées."
+                info="Gain net moyen en grosses blinds pour 100 mains jouées (bb/100)."
               />
             </Box>
           )}

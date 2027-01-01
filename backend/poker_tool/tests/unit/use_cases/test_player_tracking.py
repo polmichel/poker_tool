@@ -28,8 +28,8 @@ class TestPlayerTracking(unittest.TestCase):
         self.assertEqual(stats["vpip"], 100.0)
         self.assertEqual(stats["pfr"], 50.0)
         self.assertIsNone(stats["aggression_factor"])
-        self.assertEqual(stats["total_won"], 185.25)
-        self.assertEqual(stats["winrate_bb_per_100"], 926.25)
+        self.assertEqual(stats["total_won"], -19.75)
+        self.assertEqual(stats["winrate_bb_per_100"], -98.75)
 
     def test_stats_merges_multiple_files(self):
         """Hands from every file of the source are aggregated."""
