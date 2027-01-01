@@ -91,3 +91,9 @@ description = "Lance les hooks pre-commit sur tout le dépôt"
 dir = "backend"
 depends = ["setup:backend"]
 run = "uv run pre-commit run --all-files"
+
+[tasks.mcp]
+description = "Lance le serveur MCP poker-tool (stdio) pour les clients MCP (Vibe, Claude Desktop...)"
+dir = "backend"
+depends = ["setup:backend"]
+run = "uv run python -m mcp_server.server"

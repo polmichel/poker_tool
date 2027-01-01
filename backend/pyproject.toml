@@ -16,4 +16,5 @@ dependencies = [
     "pre-commit>=4.6.2",
     "pytest>=8.3.3",
     "ruff>=0.16.7",
+    "mcp<2",
 ]

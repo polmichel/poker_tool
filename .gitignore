@@ -70,3 +70,6 @@ coverage/
 node_modules/
 package.json
 package-lock.json
+
+# État local du serveur MCP (coloring)
+backend/data/mcp_coloring.json
