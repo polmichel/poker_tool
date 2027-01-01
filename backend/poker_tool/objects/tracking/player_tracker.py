@@ -102,6 +102,8 @@ class PlayerTracker:
                             fold_to_3bet += 1
                         player_folded_preflop = True
                     player_acted = True
+            if invested and not player_folded_preflop and raises >= 2:
+                fold_to_3bet_opp += 1
 
             offset = hand.position_offset(player)
             if offset is not None and hand.table_size > 0 and offset in (0, hand.table_size - 2, hand.table_size - 1):
@@ -124,14 +126,10 @@ class PlayerTracker:
                     )
                     if first is not None and first.verb == "bet":
                         cbet_made += 1
-                elif (
-                    aggressor_flop is not None
-                    and aggressor_flop.verb == "bet"
-                    and not player_folded_preflop
-                    and any(a.verb == "fold" for a in flop if a.player.strip().lower() == player.strip().lower())
-                ):
+                elif aggressor_flop is not None and aggressor_flop.verb == "bet" and not player_folded_preflop:
                     fold_to_cbet_opp += 1
-                    fold_to_cbet += 1
+                    if any(a.verb == "fold" for a in flop if a.player.strip().lower() == player.strip().lower()):
+                        fold_to_cbet += 1
 
             if hand.showed(player):
                 wtsd_count += 1

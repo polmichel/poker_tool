@@ -111,6 +111,78 @@ class TestPlayerTracker(unittest.TestCase):
         villain2 = PlayerTracker().stats_for("Villain2", hands)
         self.assertEqual(villain2.three_bet, 100.0)
 
+    def test_fold_to_three_bet_counts_calls_as_opportunities(self):
+        """Calling a 3-bet is an opportunity too: fold to 3-bet is 0%, not 100%."""
+        text = (
+            "Winamax Poker - CashGame - HandId: #4000000010-1 - Hold'em no limit (5/10) - 2024/06/03 21:00:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #6 is the button\n"
+            "Seat 4: Hero (500)\n"
+            "Seat 5: Villain1 (320)\n"
+            "Seat 6: Villain2 (410)\n"
+            "*** PRE-FLOP ***\n"
+            "Villain1 raises 20 to 30\n"
+            "Villain2 raises 60 to 90\n"
+            "Hero calls 80\n"
+            "Villain1 folds\n"
+            "*** FLOP *** [2h 7c Qd]\n"
+            "Hero checks\n"
+            "Villain2 bets 100\n"
+            "Hero folds\n"
+            "*** SUMMARY ***\n"
+            "Total pot 270 | Rake 13\n"
+        )
+        hands = WinamaxHandParser().parse(text)
+        hero = PlayerTracker().stats_for("Hero", hands)
+        self.assertEqual(hero.fold_to_three_bet, 0.0)
+
+    def test_fold_to_three_bet_mixed_fold_and_call(self):
+        """One fold to 3-bet and one call to 3-bet give 50%, not 100%."""
+        hand_template = (
+            "Winamax Poker - CashGame - HandId: #{hand_id}-1 - Hold'em no limit (5/10) - 2024/06/03 21:00:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #6 is the button\n"
+            "Seat 4: Hero (500)\n"
+            "Seat 5: Villain1 (320)\n"
+            "Seat 6: Villain2 (410)\n"
+            "*** PRE-FLOP ***\n"
+            "Villain1 raises 20 to 30\n"
+            "Hero calls 20\n"
+            "Villain2 raises 60 to 90\n"
+            "Hero {response}\n"
+            "*** SUMMARY ***\n"
+            "Total pot 90 | Rake 4\n"
+        )
+        text = hand_template.format(hand_id=4000000011, response="folds") + hand_template.format(
+            hand_id=4000000012, response="calls 60"
+        )
+        hands = WinamaxHandParser().parse(text)
+        hero = PlayerTracker().stats_for("Hero", hands)
+        self.assertEqual(hero.fold_to_three_bet, 50.0)
+
+    def test_fold_to_cbet_counts_calls_as_opportunities(self):
+        """Calling a c-bet is an opportunity: fold to c-bet 0% (fold) / 50% mixed, not 100%."""
+        hand_template = (
+            "Winamax Poker - CashGame - HandId: #{hand_id}-1 - Hold'em no limit (5/10) - 2024/06/03 21:10:00 CET\n"
+            "Table: 'Iowa' 6-max Seat #6 is the button\n"
+            "Seat 4: Hero (500)\n"
+            "Seat 5: Villain1 (320)\n"
+            "Seat 6: Villain2 (410)\n"
+            "*** PRE-FLOP ***\n"
+            "Villain1 raises 20 to 30\n"
+            "Hero calls 20\n"
+            "*** FLOP *** [2h 7c Qd]\n"
+            "Villain1 bets 45\n"
+            "Hero {response}\n"
+            "*** SUMMARY ***\n"
+            "Total pot 120 | Rake 6\n"
+        )
+        text = hand_template.format(hand_id=4000000013, response="folds") + hand_template.format(
+            hand_id=4000000014, response="calls 45"
+        )
+        hands = WinamaxHandParser().parse(text)
+        hero = PlayerTracker().stats_for("Hero", hands)
+        self.assertEqual(hero.fold_to_cbet, 50.0)
+        self.assertEqual(hero.cbet, None)
+
     def test_vpip_pfr_counted_once_per_hand(self):
         """A player who raises then calls a 3-bet has VPIP/PFR of 100%, not 200%."""
         text = (
